@@ -23,6 +23,7 @@ organiseMyVideo media organise [SOURCE]
 organiseMyVideo media organise [-s SOURCE]
 organiseMyVideo media organise --merge
 organiseMyVideo media organise --adult [SOURCE] [--destination PATH]
+organiseMyVideo media organise --adult --tidy [--destination PATH]
 organiseMyVideo media clean [SOURCE]
 organiseMyVideo media clean [-s SOURCE]
 organiseMyVideo library rescan [SOURCE] [--target both|movies|tv]
@@ -231,6 +232,39 @@ tracker files (`.nfo`, `.txt`, `.url`, `.sfv`) are quarantined under
 `SOURCE/.organiseMyVideo-quarantine` and the empty folder is removed. A folder
 holding anything else is kept and reported. `--adult` cannot be combined with
 `--merge`. The command exits non-zero if any move fails.
+
+### Substituting words in adult titles
+
+`adultTitleWords.json` in the destination folder maps words and phrases to
+replacements in titles
+([REQ-047](../project/requirements/features/047-adultTitleWords.md)):
+
+```json
+{"Anal": "Backdoor", "Full Movie": "", "DVDRip": ""}
+```
+
+Set `adultTitleWordsFile` in `config.json` to keep the file somewhere else.
+`--tidy` never renames the words file itself. A
+missing file means no words; a file that is not a JSON object or list stops the
+command before anything changes. An empty replacement removes the word, and a
+plain list removes every word in it. A replacement takes the case of the word it replaces, so `ANAL` becomes
+`BACKDOOR` and `Anal` becomes `Backdoor`. Replacements are made
+filesystem-safe. Matching ignores case and only changes whole words, so `cunt` does not change
+`Scunthorpe`. A phrase also matches when its words are joined by dots, hyphens
+or underscores. When a word is removed, the stray half of a hyphenated word is
+dropped, so removing `Cock` turns `Cock-Hungry` into `Hungry`, and empty brackets and empty ` - `
+parts are removed.
+
+`media organise --adult` substitutes words in the title of each scene it files; studio,
+date and performers are unchanged. `media organise --adult --tidy` renames
+what is already in the destination instead of filing. It cleans every file and
+folder name below the destination except hidden ones. In a
+`Studio - yymmdd - Performers - Title` name only the title is cleaned. Media
+and companion extensions are kept, so `Name.mp4.jpg` stays with `Name.mp4`,
+and a folder is renamed after its contents. A name that already exists, or
+that would be empty, is reported and left as it is. Dry-run is the default;
+`--confirm` renames. `--tidy` refuses SOURCE, and warns and does nothing when
+the word list is empty.
 
 ## Compatibility interface
 

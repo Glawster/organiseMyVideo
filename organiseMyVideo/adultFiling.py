@@ -7,7 +7,7 @@ source tree, and every mutation goes through :class:`FilesystemOperations`.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 from typing import Iterable, Optional
@@ -15,6 +15,7 @@ from typing import Iterable, Optional
 from organiseMyProjects.logUtils import getLogger  # type: ignore
 
 from .constants import VIDEO_EXTENSIONS
+from .adultTitleWords import TitleWords, adultTitleClean
 from .filesystemOperations import FilesystemOperations
 
 logger = getLogger()
@@ -88,6 +89,7 @@ def adultFilingRun(
     *,
     dryRun: bool = True,
     knownPerformers: Iterable[str] = (),
+    titleWords: TitleWords = (),
     filesystem: Optional[FilesystemOperations] = None,
 ) -> AdultFilingStats:
     """Plan and, unless *dryRun*, perform the filing of every source video."""
@@ -95,7 +97,7 @@ def adultFilingRun(
     destinationRoot = Path(destinationRoot)
     adultPathsValidate(sourceRoot, destinationRoot)
     filesystem = filesystem or FilesystemOperations(dryRun=dryRun)
-    items = adultFilingPlan(sourceRoot, destinationRoot, knownPerformers)
+    items = adultFilingPlan(sourceRoot, destinationRoot, knownPerformers, titleWords)
     stats = AdultFilingStats(items=items)
     for item in items:
         if item.status == "unparsed":
@@ -113,6 +115,7 @@ def adultFilingPlan(
     sourceRoot: Path,
     destinationRoot: Path,
     knownPerformers: Iterable[str] = (),
+    titleWords: TitleWords = (),
 ) -> list[AdultFilingItem]:
     """Return one planned item per source video, in a stable order."""
     candidates = list(_adultCandidates(Path(sourceRoot)))
@@ -129,6 +132,10 @@ def adultFilingPlan(
         item.release = adultReleaseParse(name, known)
         if item.release is None and name != item.source.stem:
             item.release = adultReleaseParse(item.source.stem, known)
+        if item.release is not None and titleWords:
+            # Only the title changes; studio and performers stay as named.
+            cleanedTitle = adultTitleClean(item.release.title, titleWords)
+            item.release = replace(item.release, title=cleanedTitle)
         _adultItemDestination(item, Path(destinationRoot), planned)
         items.append(item)
     return items

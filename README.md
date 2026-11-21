@@ -50,6 +50,7 @@ organiseMyVideo media organise --merge
 organiseMyVideo media organise --merge --confirm
 organiseMyVideo media organise --adult
 organiseMyVideo media organise --adult --confirm
+organiseMyVideo media organise --adult --tidy
 organiseMyVideo media clean /path/to/staging
 organiseMyVideo media scan
 organiseMyVideo media scan --source /path/to/staging
@@ -129,7 +130,10 @@ the shared name cleaner in memory; canonical library repairs belong to
 `media organise --adult` renames downloads in `/mnt/video/toMove` to
 `Studio - yymmdd - Performers - Title` and files them by studio under
 `/mnt/myVideo/decrypted/Pron/toMove`. Both folders can be set in `config.json`.
-See [adult scene filing](documentation/commandLineInterface.md#adult-scene-filing).
+Words in `adultTitleWords.json` in the destination folder are replaced or
+removed in titles, and
+`--tidy` applies the same list to what is already in the destination. See
+[adult scene filing](documentation/commandLineInterface.md#adult-scene-filing).
 
 ### Clean source-folder names and remove empty folders
 
