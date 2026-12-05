@@ -425,3 +425,260 @@ def testGivenFoldersCanBeSavedToTheirOwnConfigKeys(
         "adultSource": str(source),
         "adultDestination": str(destination),
     }
+
+
+## title words (REQ-047)
+
+from organiseMyVideo.adultTitleWords import (  # noqa: E402
+    adultNameClean,
+    adultTidyPlan,
+    adultTidyRun,
+    adultTitleClean,
+)
+
+
+@pytest.mark.parametrize(
+    ("text", "words", "expected"),
+    [
+        (
+            "The Uranus Experiment 1999 Full Movie",
+            ["Full Movie"],
+            "The Uranus Experiment 1999",
+        ),
+        (
+            "Cock-Hungry MILF Penny Goes Airtight",
+            ["Cock"],
+            "Hungry MILF Penny Goes Airtight",
+        ),
+        (
+            "The Witch Asks For Cum-Double Demon",
+            ["cum"],
+            "The Witch Asks For Double Demon",
+        ),
+        (
+            "Little Oral Annie XXX Classic (DVDRip)",
+            ["XXX", "DVDRip"],
+            "Little Oral Annie Classic",
+        ),
+        ("Title - Part 1", ["Title"], "Part 1"),
+        ("Scunthorpe Story", ["cunt"], "Scunthorpe Story"),
+        ("Full.Movie here", ["full movie"], "here"),
+    ],
+)
+def testTitleCleanRemovesWholeWordsAndPhrases(text, words, expected):
+    assert adultTitleClean(text, words) == expected
+
+
+def testNameCleanOnlyTouchesTheTitleOfConventionNames():
+    name = "Milfy - 250813 - Penny Barber - Cock-Hungry MILF.mp4"
+
+    assert adultNameClean(name, ["Penny", "Cock"]) == (
+        "Milfy - 250813 - Penny Barber - Hungry MILF.mp4"
+    )
+    assert adultNameClean("Milfy - 250813 - Penny Barber - Cock.mp4", ["Cock"]) == (
+        "Milfy - 250813 - Penny Barber.mp4"
+    )
+
+
+def testNameCleanKeepsCompanionExtensionsAndReportsEmptyNames():
+    assert adultNameClean("Anal Compilation.mp4.jpg", ["Anal"]) == "Compilation.mp4.jpg"
+    assert adultNameClean("Anal.mp4", ["Anal"]) is None
+
+
+def testFilingRemovesWordsFromTitleOnly(tmp_path: Path):
+    source, destination = tmp_path / "in", tmp_path / "out"
+    destination.mkdir()
+    source.mkdir()
+    (
+        source / "Milfy - Penny Barber - Cock-Hungry MILF (13.08.2025) rq.mp4"
+    ).write_bytes(b"x")
+
+    [item] = adultFilingPlan(source, destination, titleWords=["Cock", "Penny"])
+
+    assert item.destination.name == "Milfy - 250813 - Penny Barber - Hungry MILF.mp4"
+
+
+def testTidyRenamesFolderVideoAndCompanionTogether(tmp_path: Path):
+    folder = tmp_path / "Fucking Boss Wife"
+    folder.mkdir()
+    (folder / "Fucking Boss Wife.mp4").write_bytes(b"v")
+    (folder / "Fucking Boss Wife.mp4.jpg").write_bytes(b"j")
+    (tmp_path / ".hidden").mkdir()
+    (tmp_path / ".hidden" / "Fucking.mp4").write_bytes(b"h")
+
+    stats = adultTidyRun(tmp_path, ["Fucking"], dryRun=False)
+
+    renamed = tmp_path / "Boss Wife"
+    assert sorted(path.name for path in renamed.iterdir()) == [
+        "Boss Wife.mp4",
+        "Boss Wife.mp4.jpg",
+    ]
+    assert (tmp_path / ".hidden" / "Fucking.mp4").exists()
+    assert (stats.renamed, stats.errors) == (3, 0)
+
+
+def testTidyDryRunChangesNothingAndReportsConflictsAndEmptyNames(tmp_path: Path):
+    (tmp_path / "Anal Compilation.mp4").write_bytes(b"a")
+    (tmp_path / "Compilation.mp4").write_bytes(b"b")
+    (tmp_path / "Anal.mp4").write_bytes(b"c")
+
+    stats = adultTidyRun(tmp_path, ["Anal"], dryRun=True)
+
+    assert (stats.renamed, stats.conflicts, stats.emptied) == (0, 1, 1)
+    assert sorted(path.name for path in tmp_path.iterdir()) == [
+        "Anal Compilation.mp4",
+        "Anal.mp4",
+        "Compilation.mp4",
+    ]
+
+
+def testTidyWithNoWordsPlansNothing(tmp_path: Path):
+    (tmp_path / "Anything.mp4").write_bytes(b"a")
+
+    assert adultTidyPlan(tmp_path, []) == []
+
+
+def testCliTidyUsesConfiguredWordsOnDestination(tmp_path: Path, adultConfig):
+    import json
+
+    destination = tmp_path / "out"
+    destination.mkdir()
+    (destination / "Anal Compilation.mp4").write_bytes(b"a")
+    adultConfig.write_text(
+        json.dumps({"storage_locations": {"adultDestination": str(destination)}})
+    )
+    (destination / "adultTitleWords.json").write_text(json.dumps({"Anal": ""}))
+    arguments = ["media", "organise", "--adult", "--tidy"]
+
+    assert applicationMain.main(arguments) == 0
+    assert (destination / "Anal Compilation.mp4").exists()
+    assert applicationMain.main([*arguments, "--confirm"]) == 0
+    assert (destination / "Compilation.mp4").exists()
+
+
+def testCliTidyRejectsSourceAndNeedsAdult(tmp_path: Path, adultConfig):
+    with pytest.raises(SystemExit):
+        applicationMain.main(["media", "organise", str(tmp_path), "--tidy"])
+    with pytest.raises(SystemExit):
+        applicationMain.main(
+            [
+                "media",
+                "organise",
+                "--adult",
+                "--tidy",
+                "-s",
+                str(tmp_path),
+                "--destination",
+                str(tmp_path),
+            ]
+        )
+
+
+@pytest.mark.parametrize(
+    ("text", "words", "expected"),
+    [
+        ("Anal Compilation", {"Anal": "Backdoor"}, "Backdoor Compilation"),
+        ("ANAL anal Anal", {"anal": "backdoor"}, "BACKDOOR backdoor Backdoor"),
+        ("Cock-Hungry MILF", {"Cock": "Rooster"}, "Rooster-Hungry MILF"),
+        ("Cock-Hungry MILF", {"Cock": ""}, "Hungry MILF"),
+        ("Fuck Night", {"Fuck": "F*ck/Love"}, "Fck Love Night"),
+        ("Full Movie Night", {"Full Movie": "Film", "Movie": "X"}, "Film Night"),
+    ],
+)
+def testTitleCleanSubstitutesWithMatchingCase(text, words, expected):
+    assert adultTitleClean(text, words) == expected
+
+
+def testFilingSubstitutesWordsInTitleOnly(tmp_path: Path):
+    source, destination = tmp_path / "in", tmp_path / "out"
+    destination.mkdir()
+    source.mkdir()
+    name = "Milfy - Penny Barber - Cock-Hungry MILF (13.08.2025) rq.mp4"
+    (source / name).write_bytes(b"x")
+
+    [item] = adultFilingPlan(
+        source, destination, titleWords={"Cock": "Rooster", "Barber": "X"}
+    )
+
+    assert item.destination.name == (
+        "Milfy - 250813 - Penny Barber - Rooster-Hungry MILF.mp4"
+    )
+
+
+@pytest.mark.parametrize(
+    "configured",
+    [{"Anal": "Backdoor"}, ["Anal"]],
+)
+def testCliTidyReadsWordsFileAsMappingOrList(tmp_path: Path, adultConfig, configured):
+    import json
+
+    destination = tmp_path / "out"
+    destination.mkdir()
+    (destination / "Anal Compilation.mp4").write_bytes(b"a")
+    adultConfig.write_text(
+        json.dumps({"storage_locations": {"adultDestination": str(destination)}})
+    )
+    (destination / "adultTitleWords.json").write_text(json.dumps(configured))
+
+    status = applicationMain.main(["media", "organise", "--adult", "--tidy", "-y"])
+
+    expected = (
+        "Backdoor Compilation.mp4"
+        if isinstance(configured, dict)
+        else ("Compilation.mp4")
+    )
+    assert status == 0
+    assert sorted(path.name for path in destination.iterdir()) == sorted(
+        [expected, "adultTitleWords.json"]
+    )
+
+
+def testCliReadsWordsFileNamedInConfig(tmp_path: Path, adultConfig):
+    import json
+
+    destination = tmp_path / "out"
+    destination.mkdir()
+    (destination / "Anal Compilation.mp4").write_bytes(b"a")
+    wordsFile = tmp_path / "elsewhere" / "words.json"
+    wordsFile.parent.mkdir()
+    wordsFile.write_text(json.dumps({"Anal": "Backdoor"}))
+    adultConfig.write_text(
+        json.dumps(
+            {
+                "storage_locations": {"adultDestination": str(destination)},
+                "adultTitleWordsFile": str(wordsFile),
+            }
+        )
+    )
+
+    assert applicationMain.main(["media", "organise", "--adult", "--tidy", "-y"]) == 0
+    assert [path.name for path in destination.iterdir()] == ["Backdoor Compilation.mp4"]
+
+
+@pytest.mark.parametrize("content", ["{not json", '"just text"'])
+def testCliRefusesUnreadableWordsFile(tmp_path: Path, adultConfig, content):
+    import json
+
+    destination = tmp_path / "out"
+    destination.mkdir()
+    (destination / "Anal Compilation.mp4").write_bytes(b"a")
+    adultConfig.write_text(
+        json.dumps({"storage_locations": {"adultDestination": str(destination)}})
+    )
+    (destination / "adultTitleWords.json").write_text(content)
+
+    status = applicationMain.main(["media", "organise", "--adult", "--tidy", "-y"])
+
+    assert status == 2
+    assert (destination / "Anal Compilation.mp4").exists()
+
+
+def testTidyNeverRenamesTheWordsFile(tmp_path: Path):
+    (tmp_path / "adultTitleWords.json").write_text("{}")
+    nested = tmp_path / "Studio"
+    nested.mkdir()
+    (nested / "adultTitleWords.json").write_text("{}")
+
+    items = adultTidyPlan(tmp_path, {"adultTitleWords": "X"})
+
+    assert [item.source for item in items] == [nested / "adultTitleWords.json"]

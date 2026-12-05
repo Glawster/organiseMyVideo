@@ -407,6 +407,14 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
             "storage_locations.adultDestination or /mnt/myVideo/decrypted/Pron/toMove)"
         ),
     )
+    mediaOrganise.add_argument(
+        "--tidy",
+        action="store_true",
+        help=(
+            "with --adult, rename what is already in the destination, removing "
+            "or substituting the words in DESTINATION/adultTitleWords.json, instead of filing"
+        ),
+    )
     mediaClean = mediaSub.add_parser(
         "clean",
         parents=[_buildSharedFlags(True)],
@@ -700,6 +708,8 @@ def _validateAdultArguments(
     if not getattr(args, "adult", False):
         if getattr(args, "destination", None):
             parser.error("--destination is only used with --adult")
+        if getattr(args, "tidy", False):
+            parser.error("--tidy is only used with --adult")
         return
     if getattr(args, "merge", False):
         parser.error("--adult cannot be combined with --merge")
@@ -718,10 +728,76 @@ def _validateAdultArguments(
     if not destination.is_dir():
         parser.error(f"destination directory does not exist: {destination}")
     args.destination = str(destination)
+    if args.tidy:
+        if sourceGiven:
+            parser.error("--tidy works on the destination; do not give SOURCE")
+        # Tidy never reads the source, so it must not depend on it existing.
+        args.source = args.destination
+
+
+def _adultConfigList(config: dict, key: str) -> list[str]:
+    """Return the text entries of the config list *key*, ignoring anything else."""
+    values = config.get(key, [])
+    if not isinstance(values, list):
+        return []
+    return [value for value in values if isinstance(value, str)]
+
+
+def _adultTitleWordsPath(config: dict, destination: Path) -> Path:
+    """Return the title words file: adultTitleWordsFile, or in the destination."""
+    from .adultTitleWords import ADULT_TITLE_WORDS_FILE
+
+    configured = config.get("adultTitleWordsFile")
+    if isinstance(configured, str) and configured.strip():
+        return Path(configured.strip()).expanduser()
+    return destination / ADULT_TITLE_WORDS_FILE
+
+
+def _adultTitleWordsLoad(path: Path) -> dict[str, str]:
+    """Return {word: replacement} from *path*; a JSON list removes each word.
+
+    A missing file means no words. A file that cannot be read or has the wrong
+    shape raises ``ValueError`` so a typo never silently disables the list.
+    """
+    if not path.exists():
+        return {}
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise ValueError(f"cannot read title words file {path}: {error}") from error
+    if isinstance(value, list):
+        value = {word: "" for word in value}
+    if not isinstance(value, dict):
+        raise ValueError(f"title words file must hold a JSON object or list: {path}")
+    return {
+        word: replacement if isinstance(replacement, str) else ""
+        for word, replacement in value.items()
+        if isinstance(word, str)
+    }
+
+
+def _runAdultTidy(args: argparse.Namespace, dryRun: bool, words: dict[str, str]) -> int:
+    """Substitute configured words in names already in the destination (REQ-047)."""
+    from .adultTitleWords import adultTidyRun
+
+    logger.value("destination directory", args.destination)
+    if not words:
+        logger.warning("no title words configured; nothing to tidy")
+        return 0
+    logger.doing("tidying adult destination names")
+    stats = adultTidyRun(Path(args.destination), words, dryRun=dryRun)
+    renamedLabel = "To rename:" if dryRun else "Renamed:  "
+    drawBox(f"""ADULT TIDY SUMMARY
+{renamedLabel}      {stats.renamed}
+Conflicts:      {stats.conflicts}
+Would be empty: {stats.emptied}
+Errors:         {stats.errors}
+""")
+    return 1 if stats.errors else 0
 
 
 def _runAdultWorkflow(args: argparse.Namespace, dryRun: bool) -> int:
-    """File adult scenes from the source into the destination (REQ-046)."""
+    """File adult scenes (REQ-046), or tidy destination names (REQ-047)."""
     from .adultFiling import adultFilingRun
 
     configPath = _getAppConfigPath()
@@ -734,9 +810,15 @@ def _runAdultWorkflow(args: argparse.Namespace, dryRun: bool) -> int:
             args, configPath, label, given, ("storage_locations", key)
         )
     config = _loadAppConfig(configPath)
-    performers = config.get("adultPerformers", [])
-    if not isinstance(performers, list):
-        performers = []
+    wordsPath = _adultTitleWordsPath(config, Path(args.destination))
+    try:
+        words = _adultTitleWordsLoad(wordsPath)
+    except ValueError as error:
+        logger.error("%s", error)
+        return 2
+    logger.value("title words file", wordsPath)
+    if args.tidy:
+        return _runAdultTidy(args, dryRun, words)
     logger.value("source directory", args.source)
     logger.value("destination directory", args.destination)
     logger.doing("filing adult scenes")
@@ -745,7 +827,8 @@ def _runAdultWorkflow(args: argparse.Namespace, dryRun: bool) -> int:
             Path(args.source),
             Path(args.destination),
             dryRun=dryRun,
-            knownPerformers=[name for name in performers if isinstance(name, str)],
+            knownPerformers=_adultConfigList(config, "adultPerformers"),
+            titleWords=words,
         )
     except ValueError as error:
         logger.error("%s", error)
