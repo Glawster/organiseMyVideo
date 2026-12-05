@@ -140,8 +140,54 @@ def testQuarantineMovesContentToRecoverableLocation(tmp_path: Path):
 
     assert not source.exists()
     assert quarantinePath.read_bytes() == b"torrent"
-    assert ".organiseMyVideo-quarantine" in quarantinePath.parts
+    assert quarantinePath == (
+        source.parent / ".organiseMyVideo-quarantine" / "obsolete.torrent"
+    )
     assert filesystem.operations[0].action == "quarantine"
+
+
+def testQuarantineNumbersClashesWithoutDatedFolders(tmp_path: Path):
+    filesystem = FilesystemOperations(dryRun=False)
+    paths = []
+    for index in range(3):
+        folder = tmp_path / f"release{index}"
+        folder.mkdir()
+        tracker = folder / "Torrent Downloaded From XXXClub.to .nfo"
+        tracker.write_text(str(index))
+        paths.append(filesystem.quarantine(tracker, sourceRoot=tmp_path))
+
+    quarantine = tmp_path / ".organiseMyVideo-quarantine"
+    assert [path.name for path in paths] == [
+        "Torrent Downloaded From XXXClub.to .nfo",
+        "Torrent Downloaded From XXXClub.to  (2).nfo",
+        "Torrent Downloaded From XXXClub.to  (3).nfo",
+    ]
+    assert all(path.parent == quarantine for path in paths)
+    assert [path.read_text() for path in paths] == ["0", "1", "2"]
+
+
+def testQuarantineNumbersWholeFolderName(tmp_path: Path):
+    filesystem = FilesystemOperations(dryRun=False)
+    (tmp_path / ".organiseMyVideo-quarantine" / "Show.2020").mkdir(parents=True)
+    folder = tmp_path / "Show.2020"
+    folder.mkdir()
+
+    result = filesystem.quarantine(folder, sourceRoot=tmp_path)
+
+    assert result.name == "Show.2020 (2)"
+
+
+def testDryRunQuarantinePlansDistinctNames(tmp_path: Path):
+    filesystem = FilesystemOperations(dryRun=True)
+    planned = []
+    for index in range(2):
+        folder = tmp_path / f"release{index}"
+        folder.mkdir()
+        (folder / "a.nfo").write_text("x")
+        planned.append(filesystem.quarantine(folder / "a.nfo", sourceRoot=tmp_path))
+
+    assert [path.name for path in planned] == ["a.nfo", "a (2).nfo"]
+    assert not (tmp_path / ".organiseMyVideo-quarantine").exists()
 
 
 def testRemoveFileHonoursDryRun(tmp_path: Path):

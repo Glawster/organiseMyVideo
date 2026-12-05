@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 048
+Next available number: 049
 
 Requirements created after adoption of the managed process are recorded here.
 Historical behaviour is not assigned invented retrospective requirements.
@@ -54,6 +54,7 @@ Historical behaviour is not assigned invented retrospective requirements.
 | 045 | [Cross-platform application support](features/045-crossPlatformSupport.md) | Run OMV on Linux, macOS and Windows using shared portability primitives, with non-destructive workflows enabled before destructive operations. | ToDo | [Prompt](prompt/045-crossPlatformSupport.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md), [ADR-010](../adr/010-sharedMediaProcessingBoundary.md) |
 | 046 | [Adult video filing](features/046-adultVideoFiling.md) | Rename downloaded adult scenes to `Studio - yymmdd - Performers - Title` and move them into the collection's staging folder with `media organise --adult`. | Completed | [Prompt](prompt/046-adultVideoFiling.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 047 | [Adult title word substitution](features/047-adultTitleWords.md) | Replace or remove words from `adultTitleWords.json` in adult titles when filing, and tidy existing destination names with `media organise --adult --tidy`. | Completed | [Prompt](prompt/047-adultTitleWords.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
+| 048 | [Flat quarantine folder](features/048-flatQuarantine.md) | Quarantine items directly into `.organiseMyVideo-quarantine`, numbering name clashes instead of using dated subfolders. | Completed | Not required | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 
 ## Prompt index
 
