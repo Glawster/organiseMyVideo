@@ -32,8 +32,12 @@ source remains intact.
 ## Quarantine
 
 Cleanup no longer permanently deletes media, torrent files, or Grok session
-files. It moves them into a timestamped `.organiseMyVideo-quarantine` directory
-on the owning source filesystem. Name collisions receive a numeric suffix.
+files. It moves them directly into a `.organiseMyVideo-quarantine` directory
+on the owning source filesystem, without dated subfolders
+([REQ-048](../project/requirements/features/048-flatQuarantine.md)). A name
+that is already taken gets a number before its extension, so a second
+`notes.nfo` becomes `notes (2).nfo`; a folder's whole name is numbered. When an
+item was quarantined is recorded in the run log, not in the folder layout.
 
 Quarantined content is eligible for a future explicit purge after 30 days, but
 this release has no purge command and never removes it automatically. Recovery

@@ -9,7 +9,6 @@ import os
 import shutil
 import tempfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import Callable, Optional
 
@@ -36,6 +35,9 @@ class FilesystemOperations:
         self.dryRun = dryRun
         self.quarantineRoot = quarantineRoot
         self.operations: list[FilesystemOperation] = []
+        # Quarantine names already planned in this run, so a dry run does not
+        # plan two items into the same not-yet-existing path.
+        self._quarantineReserved: set[Path] = set()
 
     def _record(
         self,
@@ -334,8 +336,10 @@ class FilesystemOperations:
         if root is None:
             owner = Path(sourceRoot) if sourceRoot is not None else path.parent
             root = owner / ".organiseMyVideo-quarantine"
-        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        destination = self._uniquePath(root / stamp / path.name)
+        # Items sit directly in the quarantine folder; a name clash gets a
+        # numbered name rather than a dated subfolder.
+        destination = self._uniquePath(root / path.name)
+        self._quarantineReserved.add(destination)
         before = len(self.operations)
         result = self.move(path, destination, stateKind="quarantine")
         self.operations[before] = FilesystemOperation(
@@ -419,12 +423,18 @@ class FilesystemOperations:
         return temporary
 
     def _uniquePath(self, path: Path) -> Path:
-        """Return a collision-free path without changing the original name."""
-        if not path.exists():
+        """Return *path*, or ``name (N).ext`` when it is taken, keeping the extension."""
+
+        def taken(candidate: Path) -> bool:
+            return candidate.exists() or candidate in self._quarantineReserved
+
+        if not taken(path):
             return path
+        # A folder's dotted name is not an extension, so number the whole name.
+        stem, suffix = (path.name, "") if path.is_dir() else (path.stem, path.suffix)
         for counter in range(2, 10_000):
-            candidate = path.with_name(f"{path.name}.{counter}")
-            if not candidate.exists():
+            candidate = path.with_name(f"{stem} ({counter}){suffix}")
+            if not taken(candidate):
                 return candidate
         raise FileExistsError(f"no quarantine destination available for {path}")
 
