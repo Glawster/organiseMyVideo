@@ -592,8 +592,15 @@ class VideoMixin(VideoRescanMixin, VideoMoveMixin):
         """
         return bool(self.useCurses and sys.stdin.isatty() and sys.stdout.isatty())
 
+    def _flushPendingScanLogs(self) -> None:
+        """Show results held back by a running library scan before a prompt."""
+        flush = getattr(self, "_flushDeferredScanLogs", None)
+        if callable(flush):
+            flush()
+
     def _readTextResponse(self, prompt: str) -> str:
         """Read a line of text using the standard input prompt."""
+        self._flushPendingScanLogs()
         promptStream = sys.stdout
         stderrIsTtyMethod = getattr(sys.stderr, "isatty", None)
         if callable(stderrIsTtyMethod) and stderrIsTtyMethod():
@@ -684,6 +691,7 @@ class VideoMixin(VideoRescanMixin, VideoMoveMixin):
         defaultChoice: Optional[str] = None,
     ) -> str:
         """Read a menu selection using curses when enabled, otherwise plain input."""
+        self._flushPendingScanLogs()
         if self._shouldUseCursesPrompts():
             try:
                 return self._readCursesMenuChoice(

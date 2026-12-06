@@ -192,6 +192,12 @@ catalogue location state from the storage roots it can list. That reconcile runs
 on a dry-run too: the catalogue records what is on disk, and dry-run still
 moves and renames no media.
 
+While the movie and TV library scans show their progress line, the warnings and
+renames they find are held back. They are shown together under
+`Movie library scan results:` or `TV library scan results:` once the line
+finishes, or earlier if the scan needs to ask a question. The log file still
+records each one as it happens.
+
 `media scan` may reuse the same name-normalisation rules in memory for
 classification without filesystem writes. Trusted metadata takes precedence,
 then the feature filename, then the cleaned enclosing folder. Cleanup quarantine

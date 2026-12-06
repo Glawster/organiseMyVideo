@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 051
+Next available number: 052
 
 Requirements created after adoption of the managed process are recorded here.
 Historical behaviour is not assigned invented retrospective requirements.
@@ -57,6 +57,7 @@ Historical behaviour is not assigned invented retrospective requirements.
 | 048 | [Flat quarantine folder](features/048-flatQuarantine.md) | Quarantine items directly into `.organiseMyVideo-quarantine`, numbering name clashes instead of using dated subfolders. | Completed | Not required | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 049 | [Organise without a terminal](features/049-organiseWithoutTerminal.md) | Stop `media organise` before it starts when there is no terminal for its questions, pointing to `--auto`. | Completed | Not required | Not required |
 | 050 | [Hold rugby matches out of movie and TV filing](features/050-rugbyHold.md) | Leave rugby matches in the staging folder with a warning instead of filing them as movies or TV. | Completed | Not required | Not required |
+| 051 | [Show library scan results after the progress line](features/051-scanResultsAtEnd.md) | Hold library scan warnings until the progress line finishes, then show them together. | Completed | Not required | Not required |
 
 ## Prompt index
 
