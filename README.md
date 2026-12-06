@@ -48,6 +48,7 @@ organiseMyVideo media organise /path/to/staging
 organiseMyVideo media organise /path/to/staging --confirm
 organiseMyVideo media organise --merge
 organiseMyVideo media organise --merge --confirm
+organiseMyVideo media organise --auto --replace --confirm
 organiseMyVideo media organise --adult
 organiseMyVideo media organise --adult --confirm
 organiseMyVideo media organise --adult --tidy
@@ -182,6 +183,7 @@ python -m organiseMyVideo --torrent --clean --confirm
 | `--source PATH` | Source directory containing files to organize. Defaults to `source` in config.json |
 | `--confirm` | Execute changes. Without this flag the script runs as a dry-run |
 | `--auto` | Run organisation without prompts and write run summary state under `~/.local/state/organiseMyVideo/`. Required when `media organise` runs without a terminal, such as from cron |
+| `--replace` | With `media organise --auto`, replace a library movie's feature file with a newly staged copy of the same film without asking. Interactive runs ask `Replace existing? [y/N]` before each replacement |
 | `--clean` | Clean the source directory, or when combined with `--torrent`, also clean prefixed `.torrent` names |
 | `--refresh` | Rebuild the saved metadata library from storage before processing files |
 | `--rescan` | Scan existing movie and TV libraries, repair movie metadata/artwork, canonicalise movie names, and rename TV episodes whose filename title still looks like release noise |

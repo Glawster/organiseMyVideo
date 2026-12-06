@@ -287,7 +287,8 @@ class VideoRescanMixin:
             return
 
         for entry in entries:
-            if not entry.is_dir():
+            # Hidden folders, such as a store's quarantine, hold no movies.
+            if entry.name.startswith(".") or not entry.is_dir():
                 continue
             videoFiles = [
                 videoFile

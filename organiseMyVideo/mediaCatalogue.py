@@ -1636,7 +1636,12 @@ def _storageRootChildren(
         logger.value("storage root skipped", f"{root} ({coverage.outcome})")
         return None, coverage
     try:
-        children = [path for path in sorted(root.iterdir()) if path.is_dir()]
+        # Hidden folders, such as a store's quarantine, are not library items.
+        children = [
+            path
+            for path in sorted(root.iterdir())
+            if path.is_dir() and not path.name.startswith(".")
+        ]
     except OSError:
         coverage = CatalogueRootCoverage(str(root), kind, "error")
         logger.value("storage root skipped", f"{root} ({coverage.outcome})")

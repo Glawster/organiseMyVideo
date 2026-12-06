@@ -33,6 +33,7 @@ from .constants import (
 from .metadata import MetadataMixin
 from .filesystemOperations import FilesystemOperations
 from .movieIdentityReview import MovieIdentityReviewMixin
+from .movieReplace import MovieReplaceMixin
 from .rescanMergeCleanup import RescanMergeCleanupMixin
 from .torrent import TorrentMixin
 from .video import VideoMixin
@@ -41,6 +42,7 @@ logger = getLogger()
 
 
 class VideoOrganizer(
+    MovieReplaceMixin,
     MovieIdentityReviewMixin,
     RescanMergeCleanupMixin,
     MetadataMixin,
