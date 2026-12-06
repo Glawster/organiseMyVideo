@@ -140,7 +140,7 @@ def testConfirmedRunFilesWithConventionAndJournal(tree):
         store
         / "Gloucester Hartpury"
         / "2025"
-        / "2025-11-01 Exeter Chiefs v Gloucester-Hartpury - PWR R2.mp4"
+        / "251101 Exeter Chiefs v Gloucester-Hartpury-PWR R2.mp4"
     )
     assert stats.moved == 1
     assert expected.read_bytes() == b"match"
@@ -159,7 +159,7 @@ def testHomeAwayFollowTheResultsSource(tree):
     _video(downloads, "Gloucester Hartpury v Exeter Chiefs 01.11.2025 Full Match.mp4")
     item = _run(downloads, store).items[0]
     assert item.destination.name.startswith(
-        "2025-11-01 Exeter Chiefs v Gloucester-Hartpury"
+        "251101 Exeter Chiefs v Gloucester-Hartpury"
     )
 
 
@@ -177,7 +177,7 @@ def testReleaseNameFilesAsAutumnInternational(tree):
         store
         / "Autumn Internationals"
         / "2025"
-        / "2025-11-15 England v New Zealand - Autumn International R3.mkv"
+        / "251115 England v New Zealand-Autumn International R3.mkv"
     )
 
 
@@ -190,7 +190,7 @@ def testSpringMatchFilesUnderSeasonStartYear(tree):
     item = _run(downloads, store).items[0]
     assert item.destination.parent == store / "Gloucester Hartpury" / "2024"
     assert item.destination.name == (
-        "2025-03-02 Gloucester-Hartpury v Bristol Bears - PWR SF.mp4"
+        "250302 Gloucester-Hartpury v Bristol Bears-PWR SF.mp4"
     )
 
 
@@ -231,7 +231,7 @@ def testHeldFileIsFiledFromAConfirmedFixture(tree):
     item = _run(downloads, store, fixtures=fixtures).items[0]
     assert item.status == MOVE
     assert item.destination.name == (
-        "2025-03-02 Gloucester-Hartpury v Bristol Bears - PWR SF.mp4"
+        "250302 Gloucester-Hartpury v Bristol Bears-PWR SF.mp4"
     )
 
 
@@ -272,7 +272,7 @@ def testNonRugbyVideoIsReportedAndLeft(tree, name):
 def _existing(store: Path, content: bytes, suffix=".mp4") -> Path:
     return _video(
         store / "Gloucester Hartpury" / "2025",
-        f"2025-11-01 Exeter Chiefs v Gloucester-Hartpury - PWR R2{suffix}",
+        f"251101 Exeter Chiefs v Gloucester-Hartpury-PWR R2{suffix}",
         content,
     )
 
@@ -325,17 +325,17 @@ def testFailedMoveKeepsSourceAndCounts(tree, monkeypatch):
     [
         (
             "Australia v British and Irish Lions 22 06 2013 full match.mp4",
-            "British Lions/2013/2013-06-22 Australia - Lions Tour Test 1.mp4",
+            "British Lions/2013/130622 Australia-Lions Tour Test 1.mp4",
         ),
         (
             "England v New Zealand 15.11.2025 Part 2.mkv",
             "Autumn Internationals/2025/"
-            "2025-11-15 England v New Zealand - Autumn International R3 Part 2.mkv",
+            "251115 England v New Zealand-Autumn International R3 Part 2.mkv",
         ),
         (
             "England v New Zealand 15.11.2025 Highlights.mkv",
             "Autumn Internationals/2025/"
-            "2025-11-15 England v New Zealand - Autumn International R3 Highlights.mkv",
+            "251115 England v New Zealand-Autumn International R3 Highlights.mkv",
         ),
     ],
 )
@@ -356,7 +356,7 @@ def testUnnumberedCompetitionOmitsTheRound(tree):
         0
     ]
     assert item.destination.name == (
-        "2025-11-15 England v New Zealand - Autumn International.mkv"
+        "251115 England v New Zealand-Autumn International.mkv"
     )
 
 
@@ -627,7 +627,7 @@ def testCliDryRunThenConfirm(monkeypatch, tmp_path):
         store
         / "Autumn Internationals"
         / "2025"
-        / "2025-11-15 England v New Zealand - Autumn International R3.mkv"
+        / "251115 England v New Zealand-Autumn International R3.mkv"
     ).exists()
 
 
@@ -662,5 +662,5 @@ def testNationsChampionshipReleaseFilesInItsOwnFolder(tree):
         store
         / "Nations Championship"
         / "2026"
-        / "2026-11-08 England v Australia - Nations Championship R4.mkv"
+        / "261108 England v Australia-Nations Championship R4.mkv"
     )

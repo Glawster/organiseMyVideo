@@ -63,14 +63,14 @@ path must come from configuration.
 
 - Folder: `<store>/<competition or team>/<season start year>/`. The year is the
   season's start year, so `2024` holds 2024/25.
-- File: `<YYYY-MM-DD> <Home> v <Away> - <Competition> <Round>.<ext>`, for example
-  `2025-03-02 Gloucester-Hartpury v Bristol Bears - PWR SF.mp4`.
+- File: `<yymmdd> <Home> v <Away>-<Competition> <Round>.<ext>`, for example
+  `250302 Gloucester-Hartpury v Bristol Bears-PWR SF.mp4`.
 - Always use ` v `. Round is `R<n>`, `QF`, `SF` or `Final`. Home and away follow
   the results source, not the order in the downloaded name.
 - Matches outside a numbered series omit the round, for example
-  `2025-11-01 Ireland v New Zealand - Autumn International.mkv`.
+  `251101 Ireland v New Zealand-Autumn International.mkv`.
 - Lions tours name only the opponent, for example
-  `British Lions/2013/2013-06-22 Australia - Lions Tour Test 1.mp4`.
+  `British Lions/2013/130622 Australia-Lions Tour Test 1.mp4`.
 - Halves of one match end with a space and `Part 1` or `Part 2`. Highlights end
   with a space and `Highlights`.
 - Keep the original extension and never re-encode.
@@ -124,13 +124,13 @@ path must come from configuration.
    evidence, and changes no files.
 2. Given `14 FULL MATCH Exeter Chiefs v Gloucester Hartpury 01 11 25 - You.mp4`,
    when it is filed with `--confirm`, then it becomes
-   `Gloucester Hartpury/2025/2025-11-01 Exeter Chiefs v Gloucester-Hartpury - PWR R2.mp4`.
+   `Gloucester Hartpury/2025/251101 Exeter Chiefs v Gloucester-Hartpury-PWR R2.mp4`.
 3. Given a downloaded name that lists the teams in the opposite order to the
    results source, when it is planned, then the new name follows the results
    source.
 4. Given `RU.2025.Autumn.Nations.Series.W03.England.v.New.Zealand.1080p.H.264-bill.mkv`,
    when it is filed, then it becomes
-   `Autumn Internationals/2025/2025-11-15 England v New Zealand - Autumn International R3.mkv`.
+   `Autumn Internationals/2025/251115 England v New Zealand-Autumn International R3.mkv`.
 5. Given a match played in January to June, when it is filed, then its folder uses
    the season's start year, not the year it was played.
 6. Given a name with no date that fits several fixtures and no other evidence,
@@ -242,3 +242,5 @@ path must come from configuration.
   results, and a `Nations Championship` folder. Dry runs planned the four loose
   Nations Championship matches in the store and the two in `toFile` from
   RugbyPass internationals results, and left the ten movies in `toFile` alone.
+- 2026-12-06: updated by [REQ-052](052-filedNameFormat.md) — files are dated `yymmdd` with `-` for ` - `, and the
+  205 files already in the store were renamed once to match.

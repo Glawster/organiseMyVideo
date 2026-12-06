@@ -159,20 +159,24 @@ def adultPathsValidate(sourceRoot: Path, destinationRoot: Path) -> None:
 
 
 def adultFileName(release: AdultRelease, suffix: str) -> str:
-    """Return ``Studio - yymmdd - Performers[ - Title]`` plus *suffix*."""
+    """Return ``Studio-yymmdd-Performers[-Title]`` plus *suffix*.
+
+    Every `` - `` in the name, the title's included, becomes ``-`` (REQ-052).
+    """
     parts = [release.studio, release.released.strftime("%y%m%d")]
     if release.performers:
         parts.append(", ".join(release.performers))
     if release.title:
         parts.append(release.title)
-    return adultSafeName(" - ".join(parts)) + suffix.lower()
+    return adultSafeName("-".join(parts)) + suffix.lower()
 
 
 def adultSafeName(name: str) -> str:
     """Return *name* with path and reserved characters made filesystem-safe."""
-    name = _UNSAFE_SEPARATORS.sub(" - ", name)
+    name = _UNSAFE_SEPARATORS.sub("-", name)
     name = _UNSAFE_REMOVED.sub("", name)
-    return re.sub(r"\s+", " ", name).strip(" .")
+    name = re.sub(r"\s+", " ", name).strip(" .")
+    return name.replace(" - ", "-")
 
 
 ## parsing

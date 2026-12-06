@@ -187,7 +187,10 @@ def rugbyFileName(
     suffix: str,
     teamNames: Optional[dict[str, str]] = None,
 ) -> str:
-    """Return ``<YYYY-MM-DD> <Home> v <Away> - <Label> <Round>`` plus *suffix*."""
+    """Return ``<yymmdd> <Home> v <Away>-<Label> <Round>`` plus *suffix*.
+
+    Every `` - `` in the name becomes ``-`` (REQ-052).
+    """
     home = rugbyTeamDisplay(fixture.home, teamNames)
     away = rugbyTeamDisplay(fixture.away, teamNames)
     if competition.key == LIONS_COMPETITION:
@@ -198,12 +201,12 @@ def rugbyFileName(
     label = competition.label
     if fixture.round and competition.numbered:
         label = f"{label} {fixture.round}"
-    name = f"{fixture.played.isoformat()} {teamsText} - {label}"
+    name = f"{fixture.played.strftime('%y%m%d')} {teamsText}-{label}"
     if parsed is not None and parsed.part:
         name += f" Part {parsed.part}"
     if parsed is not None and parsed.highlights:
         name += " Highlights"
-    return name.replace("/", "-") + suffix
+    return name.replace("/", "-").replace(" - ", "-") + suffix
 
 
 def rugbyDestination(
@@ -296,29 +299,39 @@ def _destinationCheck(item: RugbyFilingItem, planned: set[Path]) -> None:
         item.status = CONFLICT
         item.reason = f"another file in this run is filed as {destination.name}"
         return
-    if destination.exists():
-        same = destination.stat().st_size == item.source.stat().st_size and _fileSha256(
-            destination
+    existing = _filedAlready(destination)
+    if existing is not None and existing.suffix.lower() == destination.suffix.lower():
+        same = existing.stat().st_size == item.source.stat().st_size and _fileSha256(
+            existing
         ) == _fileSha256(item.source)
         item.status = DUPLICATE if same else CONFLICT
         item.reason = (
-            f"an identical copy is already filed: {destination}"
+            f"an identical copy is already filed: {existing}"
             if same
-            else f"a different file is already filed: {destination}"
+            else f"a different file is already filed: {existing}"
         )
         return
-    folder = destination.parent
-    if folder.is_dir():
-        for existing in folder.iterdir():
-            if (
-                existing.stem == destination.stem
-                and existing.suffix != destination.suffix
-            ):
-                item.status = CONFLICT
-                item.reason = f"this match is already filed as {existing.name}"
-                return
+    if existing is not None:
+        item.status = CONFLICT
+        item.reason = f"this match is already filed as {existing.name}"
+        return
     item.status = MOVE
     planned.add(destination)
+
+
+def _filedAlready(destination: Path) -> Optional[Path]:
+    """Return a filed copy of *destination*'s match, under any extension."""
+    if destination.exists():
+        return destination
+    folder = destination.parent
+    if not folder.is_dir():
+        return None
+    for existing in sorted(folder.iterdir()):
+        if not existing.is_file():
+            continue
+        if existing.stem == destination.stem:
+            return existing
+    return None
 
 
 ## running

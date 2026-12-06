@@ -47,6 +47,9 @@ removed from titles and for the staging folder to be cleaned up.
 
 ### Tidying the destination
 
+Withdrawn on 2026-12-06 by [REQ-052](052-filedNameFormat.md): `--tidy` was
+removed, and words now apply only when a scene is filed.
+
 - Add `media organise --adult --tidy`, which renames entries already in the
   destination instead of filing. It accepts `--destination` and refuses SOURCE.
 - Clean every file and folder name below the destination, except hidden ones
@@ -118,6 +121,8 @@ removed from titles and for the staging folder to be cleaned up.
 
 ## Change history
 
+- 2026-12-06: `--tidy` withdrawn by [REQ-052](052-filedNameFormat.md) at the
+  owner's request; acceptance criteria for `--tidy` no longer apply.
 - 2026-11-21: completed — confirmed `--tidy` renamed four destination entries
   with no conflicts or errors.
 - 2026-11-21: refined — keep the words in their own JSON file in the
