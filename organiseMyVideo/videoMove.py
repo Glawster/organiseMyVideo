@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import List, Optional
 
 from .constants import MUSIC_EXTENSIONS, MUSIC_FOLDER_NAMES, VIDEO_EXTENSIONS
+from .rugbyDetection import rugbyMatchReason
 from organiseMyProjects.logUtils import getLogger  # type: ignore
 
 logger = getLogger()
@@ -648,6 +649,7 @@ class VideoMoveMixin:
             "tv": 0,
             "music": musicStats["music"],
             "skipped": 0,
+            "rugby": 0,
             "errors": musicStats["errors"],
         }
 
@@ -660,6 +662,17 @@ class VideoMoveMixin:
                     videoFile,
                 )
                 stats["skipped"] += 1
+                continue
+            rugbyReason = rugbyMatchReason(videoFile, self.sourceDir)
+            if rugbyReason:
+                # Rugby has its own store; never file a match as a movie or TV.
+                logger.warning(
+                    "held rugby match; file it in the rugby store by hand\n"
+                    "source: %s\nreason: %s",
+                    videoFile,
+                    rugbyReason,
+                )
+                stats["rugby"] += 1
                 continue
             mcmHints = self._readMcmHints(videoFile)
             tvInfo, movieInfo = self._classifyVideoFile(videoFile, mcmHints)
@@ -750,6 +763,7 @@ Movies moved:   {stats['movies']}
 TV shows moved: {stats['tv']}
 Music moved:    {stats['music']}
 Skipped:        {stats['skipped']}
+Rugby held:     {stats['rugby']}
 Errors:         {stats['errors']}
 """
         drawBox(summary)
