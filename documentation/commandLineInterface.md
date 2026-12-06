@@ -170,6 +170,14 @@ source on the command line takes precedence.
 from cron, it stops before doing anything unless `--auto` is given. `--adult`
 asks nothing and runs either way.
 
+`media organise` holds rugby matches in the source instead of filing them as
+movies or TV, and reports each one as "held rugby match" with the reason, counted
+as `Rugby held` in the summary. A file is a match when its name, or a folder
+inside the source, starts with an `RU.<year>.` release name. Matches saved from
+YouTube go to `~/Downloads`, which `media organise` does not read. File held
+matches by hand until `media organise --rugby`
+([REQ-041](../project/requirements/features/041-rugbyVideoFiling.md)) exists.
+
 The normal workflow is:
 
 ```bash
