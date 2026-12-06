@@ -719,7 +719,7 @@ class VideoMoveMixin:
             if rugbyReason:
                 # Rugby has its own store; never file a match as a movie or TV.
                 logger.warning(
-                    "held rugby match; file it in the rugby store by hand\n"
+                    "held rugby match; file it with media organise --rugby\n"
                     "source: %s\nreason: %s",
                     videoFile,
                     rugbyReason,

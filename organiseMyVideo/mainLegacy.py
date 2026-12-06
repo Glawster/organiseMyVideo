@@ -408,12 +408,40 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
         ),
     )
     mediaOrganise.add_argument(
+        "--rugby",
+        action="store_true",
+        help=(
+            "file rugby matches into the rugby store as "
+            "'<competition>/<season>/<date> <Home> v <Away> - <Competition> <Round>', "
+            "using fixtures from rugbyFixtures.json and cached website results"
+        ),
+    )
+    mediaOrganise.add_argument(
+        "--refresh-results",
+        dest="refreshResults",
+        action="store_true",
+        help="with --rugby, fetch website results now, even if the cache is recent",
+    )
+    mediaOrganise.add_argument(
+        "--fixture",
+        dest="fixtures",
+        metavar="FIXTURE",
+        action="append",
+        default=[],
+        help=(
+            "with --rugby, a fixture to use for a held match, written "
+            "'YYYY-MM-DD Home v Away - Competition [Round]'; may be repeated"
+        ),
+    )
+    mediaOrganise.add_argument(
         "--destination",
         metavar="PATH",
         default=None,
         help=(
             "with --adult, the folder to file into (default: "
-            "storage_locations.adultDestination or /mnt/myVideo/decrypted/Pron/toMove)"
+            "storage_locations.adultDestination or /mnt/myVideo/decrypted/Pron/toMove); "
+            "with --rugby, the rugby store (default: storage_locations.rugbyStore "
+            "or /mnt/raid/Rugby)"
         ),
     )
     mediaOrganise.add_argument(
@@ -679,8 +707,10 @@ def _validateArguments(
     if args.command == "media" and args.mediaAction == "locate":
         return
     if args.command == "media" and args.mediaAction == "organise":
+        _validateRugbyArguments(parser, args)
         _validateAdultArguments(parser, args)
-        if not args.adult and not args.auto and not _stdinIsTerminal():
+        unattended = args.adult or args.rugby or args.auto
+        if not unattended and not _stdinIsTerminal():
             # Filing asks questions; without a terminal it would stop at the first.
             parser.error(
                 "media organise asks questions and needs a terminal; "
@@ -716,6 +746,41 @@ def _adultStorage(key: str, fallback: str) -> str:
     return value.strip() if isinstance(value, str) and value.strip() else fallback
 
 
+_RUGBY_SOURCE_KEY = "rugbySource"
+_RUGBY_STORE_KEY = "rugbyStore"
+
+
+def _validateRugbyArguments(
+    parser: argparse.ArgumentParser, args: argparse.Namespace
+) -> None:
+    """Reject invalid --rugby combinations and fill in its store and source."""
+    from .rugbyFiling import DEFAULT_RUGBY_STORE
+
+    if not getattr(args, "rugby", False):
+        if getattr(args, "refreshResults", False):
+            parser.error("--refresh-results is only used with --rugby")
+        if getattr(args, "fixtures", None):
+            parser.error("--fixture is only used with --rugby")
+        return
+    for flag, attribute in (
+        ("--merge", "merge"),
+        ("--replace", "replace"),
+        ("--adult", "adult"),
+        ("--tidy", "tidy"),
+    ):
+        if getattr(args, attribute, False):
+            parser.error(f"--rugby cannot be combined with {flag}")
+    store = args.destination or _adultStorage(_RUGBY_STORE_KEY, DEFAULT_RUGBY_STORE)
+    storePath = Path(store).expanduser()
+    if not storePath.is_dir():
+        parser.error(f"rugby store does not exist: {storePath}")
+    args.rugbyStore = str(storePath)
+    args.destination = None
+    if args.source is None:
+        configured = _adultStorage(_RUGBY_SOURCE_KEY, "")
+        args.source = configured or None
+
+
 def _validateAdultArguments(
     parser: argparse.ArgumentParser, args: argparse.Namespace
 ) -> None:
@@ -723,8 +788,8 @@ def _validateAdultArguments(
     from .adultFiling import DEFAULT_ADULT_DESTINATION, DEFAULT_ADULT_SOURCE
 
     if not getattr(args, "adult", False):
-        if getattr(args, "destination", None):
-            parser.error("--destination is only used with --adult")
+        if getattr(args, "destination", None) and not getattr(args, "rugby", False):
+            parser.error("--destination is only used with --adult or --rugby")
         if getattr(args, "tidy", False):
             parser.error("--tidy is only used with --adult")
         return
@@ -861,6 +926,70 @@ Folders kept:   {stats.foldersKept}
 Errors:         {stats.errors}
 """)
     return 1 if stats.errors else 0
+
+
+def _runRugbyWorkflow(args: argparse.Namespace, dryRun: bool) -> int:
+    """File rugby matches into the rugby store (REQ-041)."""
+    from .rugbyFiling import rugbyFilingRun
+    from .rugbyFixtures import (
+        RUGBY_FIXTURES_FILE,
+        rugbyCompetitionsLoad,
+        rugbyFixtureFromText,
+        rugbyFixturesFileLoad,
+        rugbyFixturesMerge,
+        rugbyResultsRefresh,
+    )
+
+    config = _loadAppConfig(_getAppConfigPath())
+    competitions = rugbyCompetitionsLoad(config)
+    teamNames = config.get("rugbyTeamNames") or {}
+    fixturesPath = Path(
+        config.get("rugbyFixturesFile") or RUGBY_FIXTURES_FILE
+    ).expanduser()
+    ownerFixtures = rugbyFixturesFileLoad(fixturesPath, competitions)
+    for text in args.fixtures:
+        fixture = rugbyFixtureFromText(text, competitions)
+        if fixture is None:
+            logger.error(
+                f"fixture not understood: {text!r}; write it as "
+                "'YYYY-MM-DD Home v Away - Competition [Round]'"
+            )
+            return 2
+        ownerFixtures.append(fixture)
+    logger.value("source directory", args.source)
+    logger.value("rugby store", args.rugbyStore)
+    logger.value("fixtures file", fixturesPath)
+    logger.doing("reading rugby results")
+    fetched = rugbyResultsRefresh(competitions, force=args.refreshResults)
+    fixtures = rugbyFixturesMerge(ownerFixtures, fetched)
+    logger.info(
+        f"rugby fixtures: {len(ownerFixtures)} from the fixtures file or command "
+        f"line, {len(fetched)} from website results"
+    )
+    logger.doing("filing rugby matches")
+    try:
+        stats = rugbyFilingRun(
+            Path(args.source),
+            Path(args.rugbyStore),
+            fixtures,
+            competitions,
+            dryRun=dryRun,
+            teamNames=teamNames,
+        )
+    except ValueError as error:
+        logger.error("%s", error)
+        return 2
+    movedLabel = "To file:" if dryRun else "Filed:"
+    drawBox(f"""RUGBY FILING SUMMARY
+{movedLabel:<17}{stats.moved}
+{'Held for review:':<17}{stats.held}
+{'Damaged:':<17}{stats.damaged}
+{'Not rugby:':<17}{stats.notRugby}
+{'Duplicates:':<17}{stats.duplicates}
+{'Conflicts:':<17}{stats.conflicts}
+{'Failed:':<17}{stats.failed}
+""")
+    return 1 if stats.failed else 0
 
 
 def _loggingLevel(args: argparse.Namespace) -> int:
@@ -1312,6 +1441,8 @@ def main(argv: Optional[Sequence[str]] = None, *, internalCamera: bool = False) 
                 status = _runCameraWorkflow(args, dryRun)
         elif getattr(args, "adult", False):
             status = _runAdultWorkflow(args, dryRun)
+        elif getattr(args, "rugby", False):
+            status = _runRugbyWorkflow(args, dryRun)
         else:
             status = _runOrganizerWorkflow(args, dryRun)
     except KeyboardInterrupt:

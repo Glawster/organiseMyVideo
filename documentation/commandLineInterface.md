@@ -202,15 +202,15 @@ source on the command line takes precedence.
 
 `media organise` asks questions while filing, so without a terminal, such as
 from cron, it stops before doing anything unless `--auto` is given. `--adult`
-asks nothing and runs either way.
+and `--rugby` ask nothing and run either way.
 
 `media organise` holds rugby matches in the source instead of filing them as
 movies or TV, and reports each one as "held rugby match" with the reason, counted
 as `Rugby held` in the summary. A file is a match when its name, or a folder
 inside the source, starts with an `RU.<year>.` release name. Matches saved from
 YouTube go to `~/Downloads`, which `media organise` does not read. File held
-matches by hand until `media organise --rugby`
-([REQ-041](../project/requirements/features/041-rugbyVideoFiling.md)) exists.
+matches with `media organise --rugby`, described under
+[Rugby match filing](#rugby-match-filing).
 
 The normal workflow is:
 
@@ -249,6 +249,68 @@ Run summaries are application state and are written under
 movie folder/file renames and finish with a `Needs further investigation`
 section for unresolved identity conflicts, merge candidates and possible
 duplicates.
+
+## Rugby match filing
+
+`media organise --rugby [SOURCE]` files downloaded rugby matches into the rugby
+store ([REQ-041](../project/requirements/features/041-rugbyVideoFiling.md)):
+
+```bash
+organiseMyVideo media organise --rugby                    # plan from "source"
+organiseMyVideo media organise --rugby ~/Downloads        # saved web videos
+organiseMyVideo media organise --rugby /mnt/raid/Rugby    # loose files in the store
+organiseMyVideo media organise --rugby --confirm
+```
+
+Each match is filed as
+`<store>/<competition folder>/<season year>/<YYYY-MM-DD> <Home> v <Away> - <Competition> <Round>.<ext>`,
+for example
+`Gloucester Hartpury/2025/2025-11-01 Exeter Chiefs v Gloucester-Hartpury - PWR R2.mp4`.
+Club competitions use the season's start year, so a March 2025 match is in
+`2024`; internationals use the year played. Lions tours name only the opponent,
+and halves and highlights end with ` Part 1`, ` Part 2` or ` Highlights`.
+
+A match is filed only when exactly one fixture fits its name, and the plan shows
+that fixture as evidence. Fixtures come from
+[ADR-012](../project/adr/012-rugbyResultsSources.md):
+
+- `~/.config/organiseMyVideo/rugbyFixtures.json`, which you edit, for earlier
+  seasons and corrections. It is a list of
+  `{"date": "2025-03-02", "home": "Gloucester-Hartpury", "away": "Bristol Bears", "competition": "PWR", "round": "SF"}`.
+  It wins over a fetched fixture for the same match.
+- Results fetched from RugbyPass (PWR, Premiership, Champions Cup, Six Nations,
+  internationals including the Nations Championship, Rugby Championship and
+  World Cup) and gloucesterrugby.co.uk. They are cached in
+  `~/.local/state/organiseMyVideo/rugbyResultsCache.json` for a day;
+  `--refresh-results` fetches them now. A site that cannot be read is reported
+  and the run carries on with what it has.
+
+A name with no fitting fixture, or several, is held for review with the
+candidates listed. Play it to check the date or score, then give the fixture with
+`--fixture "2025-03-02 Gloucester-Hartpury v Bristol Bears - PWR SF"` or add it
+to the fixtures file. A competition or round in the download's name only narrows
+the candidates, because downloads mislabel them; a date or year in the name must
+agree.
+
+Files that cannot be played are reported as damaged, and videos whose names are
+not rugby matches are reported and left alone. An identical copy already in the
+store is a duplicate; a different file for the same match is a conflict; neither
+is overwritten. Moves between drives are copied and verified before the source
+is removed, and each move is recorded with its checksum in
+`~/.local/state/organiseMyVideo/rugbyFiling.jsonl`. The command exits non-zero
+if a move fails.
+
+When SOURCE is the store itself, only loose files at its top level are read. A
+SOURCE inside the store, or containing it, is refused. `--rugby` cannot be
+combined with `--merge`, `--replace`, `--adult` or `--tidy`.
+
+| Config key | Purpose |
+| --- | --- |
+| `storage_locations.rugbyStore` | The rugby store; `--destination PATH` overrides it. Default `/mnt/raid/Rugby` |
+| `storage_locations.rugbySource` | Default SOURCE for `--rugby`; otherwise `source` |
+| `rugbyFixturesFile` | Another location for the fixtures file |
+| `rugbyTeamNames` | Store spellings of team names, such as `{"Bath Rugby": "Bath"}` |
+| `rugbyCompetitions` | Per competition: `folder`, `label`, `seasonYear` (`season` or `calendar`), `aliases` and `numbered` |
 
 ## Adult scene filing
 

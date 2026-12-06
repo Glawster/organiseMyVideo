@@ -33,7 +33,7 @@ The README is the canonical entry point for repository documentation. The living
 - **TV shows** → `<TV location>/Show Name/Season NN/`, in the configured locations such as `/mnt/video/TV` and `/mnt/raid/TV` (`The Name` folders are stored as `Name, The`; the show title stays `The Name`)
 - **Home video** → `/mnt/media/homeVideo/` (GoPro, Drone, tape transfers, and other personal folders), with dated footage in `byDate/`
 - **Staging/source folder** → `/mnt/video/toFile`, set as `source` in `~/.config/organiseMyVideo/config.json`. Commands that take a staging folder use it when none is given; without it they fall back to `/mnt/video2/toFile`, which no longer exists
-- **Rugby matches** → held in the staging folder with a warning when the name starts `RU.<year>.`, until rugby filing exists; matches saved from YouTube go to `~/Downloads`, which filing does not read
+- **Rugby matches** → `/mnt/raid/Rugby/<competition>/<season>/`, filed by `media organise --rugby` from fixtures confirmed by RugbyPass, gloucesterrugby.co.uk or your `rugbyFixtures.json`. Normal filing holds `RU.<year>.` matches in the staging folder for it; matches saved from YouTube go to `~/Downloads`, which normal filing does not read
 - **Torrent download folder** → sibling `Downloads` folder next to the source directory, e.g. `/mnt/video/Downloads`
 
 ---
@@ -50,6 +50,8 @@ organiseMyVideo media organise /path/to/staging --confirm
 organiseMyVideo media organise --merge
 organiseMyVideo media organise --merge --confirm
 organiseMyVideo media organise --auto --replace --confirm
+organiseMyVideo media organise --rugby
+organiseMyVideo media organise --rugby ~/Downloads --confirm
 organiseMyVideo media organise --adult
 organiseMyVideo media organise --adult --confirm
 organiseMyVideo media organise --adult --tidy
