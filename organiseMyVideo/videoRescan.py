@@ -17,6 +17,27 @@ from organiseMyProjects.logUtils import getLogger  # type: ignore
 
 logger = getLogger()
 
+
+def _scanLogTargets() -> tuple:
+    """Return every loaded organiseMyVideo module logger, without repeats.
+
+    Scan items log through several modules, so all of them are buffered.
+    """
+    targets = [logger]
+    seen = {id(logger)}
+    for name, module in list(sys.modules.items()):
+        if module is None or not name.startswith("organiseMyVideo"):
+            continue
+        target = getattr(module, "logger", None)
+        if target is None or id(target) in seen:
+            continue
+        if not all(hasattr(target, method) for method in ("info", "warning")):
+            continue
+        seen.add(id(target))
+        targets.append(target)
+    return tuple(targets)
+
+
 _IGNORED_TV_SHOW_DUPLICATES_CONFIG_KEY = "ignored_tv_show_duplicates"
 _SCAN_PROGRESS_BAR_WIDTH = 24
 
@@ -151,10 +172,7 @@ class VideoRescanMixin:
     @contextmanager
     def _bufferResetItemLogs(self):
         """Buffer one scan item's meaningful logs until its progress completes."""
-        from . import metadata as metadata_module
-        from . import video as video_module
-
-        targets = (logger, video_module.logger, metadata_module.logger)
+        targets = _scanLogTargets()
         methodNames = ("action", "error", "warning", "multiline", "value", "info")
         originals = {
             target: {name: getattr(target, name) for name in methodNames}
@@ -179,11 +197,50 @@ class VideoRescanMixin:
                     setattr(target, name, original)
 
     def _flushResetItemLogs(self, progress: _ResetScanProgress, events: list) -> None:
-        """Finish the current progress line, then emit buffered item results."""
+        """Emit buffered item results, or hold them until the scan ends.
+
+        Inside :meth:`_deferScanLogs` the results are kept so the progress line
+        is not interrupted; otherwise the line is finished and they are emitted.
+        """
         if not events:
+            return
+        deferred = self.__dict__.get("_scanDeferredEvents")
+        if deferred is not None:
+            deferred.extend(events)
             return
         progress.finish()
         for original, args, kwargs in events:
+            original(*args, **kwargs)
+
+    @contextmanager
+    def _deferScanLogs(self, progress: _ResetScanProgress, heading: str):
+        """Hold a whole scan's item results and emit them once it finishes."""
+        self._scanDeferredProgress = progress
+        self._scanDeferredHeading = heading
+        self._scanDeferredEvents = []
+        try:
+            yield
+        finally:
+            self._flushDeferredScanLogs()
+            self._scanDeferredEvents = None
+            self._scanDeferredProgress = None
+
+    def _flushDeferredScanLogs(self) -> None:
+        """Finish the progress line, then emit any held scan results.
+
+        Called at the end of a scan and before any prompt, so a question is
+        never asked without the results that led to it.
+        """
+        progress = self.__dict__.get("_scanDeferredProgress")
+        if progress is not None:
+            progress.finish()
+        events = self.__dict__.get("_scanDeferredEvents")
+        if not events:
+            return
+        held = list(events)
+        events.clear()
+        logger.info(f"{self._scanDeferredHeading}:")
+        for original, args, kwargs in held:
             original(*args, **kwargs)
 
     def _resetTvShowMatchesFilter(
@@ -1808,22 +1865,21 @@ class VideoRescanMixin:
         progress = _ResetScanProgress(totalShows, "Scanning TV library")
         completedShows = 0
 
-        for tvDir, preparedShowGroups in preparedGroupsByDir:
-            for showName, seriesId, videoFiles in preparedShowGroups:
-                progress.render(completedShows, showName)
-                with self._bufferResetItemLogs() as itemLogs:
-                    showName, videoFiles = self._maybeRenameResetTvShowFolder(
-                        tvDir, showName, videoFiles
-                    )
-                    showDisplayName = self._buildTvShowFolderName(showName)
-                    for videoFile in videoFiles:
-                        outcome = self._resetTvEpisodeTitleForFile(videoFile)
-                        stats[outcome] += 1
-                completedShows += 1
-                progress.render(completedShows, showDisplayName)
-                self._flushResetItemLogs(progress, itemLogs)
-
-        progress.finish()
+        with self._deferScanLogs(progress, "TV library scan results"):
+            for tvDir, preparedShowGroups in preparedGroupsByDir:
+                for showName, seriesId, videoFiles in preparedShowGroups:
+                    progress.render(completedShows, showName)
+                    with self._bufferResetItemLogs() as itemLogs:
+                        showName, videoFiles = self._maybeRenameResetTvShowFolder(
+                            tvDir, showName, videoFiles
+                        )
+                        showDisplayName = self._buildTvShowFolderName(showName)
+                        for videoFile in videoFiles:
+                            outcome = self._resetTvEpisodeTitleForFile(videoFile)
+                            stats[outcome] += 1
+                    completedShows += 1
+                    progress.render(completedShows, showDisplayName)
+                    self._flushResetItemLogs(progress, itemLogs)
         self._writeSummaryReport()
         return stats
 
@@ -1847,7 +1903,7 @@ class VideoRescanMixin:
         ]
         progress = _ResetScanProgress(len(movieGroups), "Scanning movie library")
         reservedDestinations: set[Path] = set()
-        try:
+        with self._deferScanLogs(progress, "Movie library scan results"):
             for completed, (movieFolder, videoFiles) in enumerate(movieGroups):
                 progress.render(completed, movieFolder.name)
                 with self._bufferResetItemLogs() as itemLogs:
@@ -1872,8 +1928,6 @@ class VideoRescanMixin:
                             stats[outcome] += 1
                 progress.render(completed + 1, movieFolder.name)
                 self._flushResetItemLogs(progress, itemLogs)
-        finally:
-            progress.finish()
 
         return stats
 
