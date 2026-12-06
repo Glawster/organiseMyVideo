@@ -1,7 +1,7 @@
 """Recognise downloaded rugby matches so movie and TV filing leaves them alone.
 
-Rugby matches are filed into their own store by hand until
-``media organise --rugby`` (REQ-041) exists. Movie and TV filing would otherwise
+Rugby matches are filed into their own store by ``media organise --rugby``
+(REQ-041). Movie and TV filing would otherwise
 treat a name such as ``RU.2026.Nations.Championship...`` as a movie called
 ``Ru (2026)``.
 

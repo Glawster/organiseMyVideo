@@ -2,7 +2,7 @@
 
 ## Status
 
-ToDo
+Completed
 
 ## Outcome
 
@@ -180,18 +180,30 @@ path must come from configuration.
   to it working. Its Premiership and internationals pages returned dated results
   when tested, but its Autumn and Six Nations pages did not, and the
   internationals page did not show matches from before 2026.
-- Pending decision: how earlier seasons are looked up, and how results are read and
-  cached. This needs an ADR before delivery starts. Matches that no source can
-  confirm are held for review.
-- Pending decision: a results source for the Nations Championship, which began in
-  2026. A search on 2026-11-16 found the format and the finals weekend, but not
-  the dates of the November rounds. Until a source is chosen, its matches are held
-  for review.
-- Pending decision: the store folder and competition label for the Nations
-  Championship. It replaces the Autumn Nations Series in November and also has
-  July rounds, so it could have its own `Nations Championship` folder or its
-  November rounds could file under `Autumn Internationals`. Its season year is the
-  calendar year, because it runs within one year.
+- Decided 2026-12-06 by the owner, recorded in
+  [ADR-012](../../adr/012-rugbyResultsSources.md): results come both from a local
+  fixtures file, `~/.config/organiseMyVideo/rugbyFixtures.json`, and from
+  website results cached for a day. The file covers earlier seasons and
+  corrections, and wins over a fetched fixture for the same match. Matches that
+  no source confirms are held for review.
+- Found 2026-12-06: RugbyPass shows only the current season, and
+  gloucesterrugby.co.uk also covers the previous one. thepwr.com is not read,
+  because RugbyPass covers PWR.
+- Decided 2026-12-06 by the owner: the Nations Championship has its own
+  `Nations Championship` folder and label, filed by calendar year. The owner chose
+  to enter its fixtures by hand, but the RugbyPass internationals page turned out
+  to list its rounds, so they are read from there; the fixtures file still
+  overrides them.
+- A competition or round in a downloaded name only narrows the candidates,
+  because downloads mislabel them, such as the `835` PWR semi-final named
+  `Premiership`. A date or year in the name must agree with the fixture.
+- Reviewing a held file: the plan lists the candidate fixtures; the owner plays
+  the file and supplies the fixture with `--fixture` or the fixtures file.
+  Scoreboard frames are not extracted.
+- Competition folders, labels and season-year rules are built in from the store
+  as it was on 2026-12-06, and can be overridden with `rugbyCompetitions` in
+  config. Club competitions file by season start year; internationals by
+  calendar year, as `Six Nations/2017` already does.
 - [REQ-036](036-incomingMediaPreparation.md): `media clean` refuses library stores in
   the same way that this workflow refuses a SOURCE inside the rugby store.
 
@@ -207,10 +219,13 @@ path must come from configuration.
 
 ## Traceability
 
-- Implementation: pending
-- Tests: pending
-- Documentation: pending
-- Pull request: pending
+- Implementation: `organiseMyVideo/rugbyFiling.py`, `organiseMyVideo/rugbyFixtures.py`,
+  `organiseMyVideo/rugbyNames.py`, `organiseMyVideo/mainLegacy.py`
+- Tests: `tests/test_rugbyFiling.py`, with saved pages in `tests/data/rugby/`
+- Documentation: `documentation/commandLineInterface.md`, `README.md`,
+  `documentation/homeVideo.md`,
+  [ADR-012](../../adr/012-rugbyResultsSources.md)
+- Pull request: none; merged locally from `feature/041-rugbyVideoFiling`
 - Agent runs: None
 
 ## Change history
@@ -223,3 +238,7 @@ path must come from configuration.
 - 2026-11-16: refined — defined which files are read from SOURCE when it is a
   download folder, the store itself, or inside the store; recorded pending
   decisions for the Nations Championship results source and store folder.
+- 2026-12-06: completed — the owner chose both a fixtures file and website
+  results, and a `Nations Championship` folder. Dry runs planned the four loose
+  Nations Championship matches in the store and the two in `toFile` from
+  RugbyPass internationals results, and left the ten movies in `toFile` alone.
