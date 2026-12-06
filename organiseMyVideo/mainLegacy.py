@@ -29,7 +29,7 @@ logger = getLogger(includeConsole=False)
 try:
     APP_VERSION = version("organiseMyVideo")
 except PackageNotFoundError:
-    APP_VERSION = "0.5.0"
+    APP_VERSION = "0.6.0"
 
 
 def _getAppConfigPath() -> Path:
