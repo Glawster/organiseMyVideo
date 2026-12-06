@@ -370,8 +370,8 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
     )
     _addSourceArguments(
         mediaOrganise,
-        default="/mnt/video2/toFile",
-        sourceHelp="staging folder to organise (default: /mnt/video2/toFile)",
+        default=None,
+        sourceHelp='staging folder to organise (default: "source" in config.json)',
     )
     mediaOrganise.add_argument(
         "--auto",
@@ -460,8 +460,8 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
     )
     _addSourceArguments(
         libraryRescan,
-        default="/mnt/video2/toFile",
-        sourceHelp="staging folder (default: /mnt/video2/toFile)",
+        default=None,
+        sourceHelp='staging folder (default: "source" in config.json)',
     )
     libraryRescan.add_argument(
         "--target", choices=("both", "movies", "tv"), default="both"
@@ -478,8 +478,8 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
     )
     _addSourceArguments(
         torrentMaintain,
-        default="/mnt/video2/toFile",
-        sourceHelp="staging folder (default: /mnt/video2/toFile)",
+        default=None,
+        sourceHelp='staging folder (default: "source" in config.json)',
     )
     torrentMaintain.add_argument("--clean-names", action="store_true")
 
@@ -667,16 +667,18 @@ def _validateArguments(
                     parser.error(f"source directory does not exist: {sourcePath}")
                 args.inventorySource = str(sourcePath)
         return
-    if (
-        args.command == "media"
-        and getattr(args, "mediaAction", None) in {"scan", "clean"}
-        and not args.source
-    ):
-        args.source = _configuredSource(_getAppConfigPath())
     if args.command == "media" and args.mediaAction == "locate":
         return
     if args.command == "media" and args.mediaAction == "organise":
         _validateAdultArguments(parser, args)
+        if not args.adult and not args.auto and not _stdinIsTerminal():
+            # Filing asks questions; without a terminal it would stop at the first.
+            parser.error(
+                "media organise asks questions and needs a terminal; "
+                "add --auto to run unattended"
+            )
+    if args.command in {"media", "library", "torrent"} and not args.source:
+        args.source = _configuredSource(_getAppConfigPath())
     if args.command in {"media", "library", "torrent"}:
         sourcePath = Path(args.source).expanduser()
         if not sourcePath.is_dir():
@@ -686,6 +688,12 @@ def _validateArguments(
                 f"{_getAppConfigPath()})"
             )
         args.source = str(sourcePath)
+
+
+def _stdinIsTerminal() -> bool:
+    """Return True when standard input can answer interactive prompts."""
+    isTerminal = getattr(sys.stdin, "isatty", None)
+    return bool(callable(isTerminal) and isTerminal())
 
 
 _ADULT_SOURCE_KEY = "adultSource"
@@ -714,8 +722,8 @@ def _validateAdultArguments(
     if getattr(args, "merge", False):
         parser.error("--adult cannot be combined with --merge")
     # --adult has its own source and destination config values, separate from
-    # the movie/TV "source", whose built-in default the parser fills in here.
-    sourceGiven = args.sourceOverride is not None or args.source != _BUILT_IN_SOURCE
+    # the movie/TV "source", which is filled in only after this.
+    sourceGiven = args.source is not None
     args.adultSourceGiven = args.source if sourceGiven else None
     args.adultDestinationGiven = args.destination
     if not sourceGiven:

@@ -162,6 +162,14 @@ config value, an interactive run asks whether to replace that value. The default
 is no. Runs with `--auto` or `--quiet`, or without a terminal, do not ask, and a
 source that overlaps a library store is never offered.
 
+`media organise`, `library rescan`, `torrent maintain`, `media scan` and
+`media clean` all use `source` from config.json when no source is given. A
+source on the command line takes precedence.
+
+`media organise` asks questions while filing, so without a terminal, such as
+from cron, it stops before doing anything unless `--auto` is given. `--adult`
+asks nothing and runs either way.
+
 The normal workflow is:
 
 ```bash

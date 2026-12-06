@@ -2,7 +2,7 @@
 
 ## Status
 
-ToDo
+InProgress
 
 ## Outcome
 
@@ -162,9 +162,9 @@ the locals `int_val` and `msg_lower` in `grokGallery.py`.
 
 ## Traceability
 
-- Implementation: pending
-- Tests: pending
-- Documentation: pending
+- Implementation: partial — config `source` defaults in `organiseMyVideo/mainLegacy.py`
+- Tests: partial — source tests in `tests/test_cli.py`
+- Documentation: partial — `README.md`, `documentation/commandLineInterface.md`
 - Pull request: pending
 - Agent runs: None
 
@@ -177,3 +177,7 @@ the locals `int_val` and `msg_lower` in `grokGallery.py`.
 - 2026-11-04: refined — the owner's suite decisions replace `byDateFolder` with
   `photoRoot` and `videoRoot`, rename `photos` and `homeVideo` to `photoMaster` and
   `videoMaster`, and set `YYYY/MM` inside roots.
+- 2026-12-06: in progress — `media organise`, `library rescan` and
+  `torrent maintain` now use the config `source` key (acceptance criteria 4 and 5),
+  after a daily-workflow dry run failed on the missing `/mnt/video2/toFile`.
+  Delivered on `bugfix/049-organiseSourceAndPrompts` with REQ-049.

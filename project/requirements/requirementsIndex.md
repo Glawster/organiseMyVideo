@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 049
+Next available number: 050
 
 Requirements created after adoption of the managed process are recorded here.
 Historical behaviour is not assigned invented retrospective requirements.
@@ -48,13 +48,14 @@ Historical behaviour is not assigned invented retrospective requirements.
 | 039 | [Mixed movie folder split](features/039-mixedMovieFolderSplit.md) | Detect distinct movies sharing one folder and plan a safe confirmed split while ignoring ancillary media. | ToDo | Not required | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 040 | [Video interface design](features/040-videoInterfaceDesign.md) | Design and implement MCM-like Qt/TUI applications, Wine interoperability and providers for OMS launch integration; preserve the CLI. | ToDo | [Prompt](prompt/040-videoInterfaceDesign.md) | [ADR-004](../adr/004-qtApplicationArchitecture.md), [ADR-008](../adr/008-sqliteMediaCatalogue.md), launch/worker decision pending |
 | 041 | [Rugby video filing](features/041-rugbyVideoFiling.md) | Rename downloaded rugby matches to the agreed convention and move them safely into the rugby store with `media organise --rugby`. | ToDo | [Prompt](prompt/041-rugbyVideoFiling.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md), earlier-season results lookup decision pending |
-| 042 | [Storage paths and camelCase names](features/042-storagePathsAndCamelCaseNames.md) | Take storage paths from configuration for the new library layout, and rename config keys and other OMV-owned names to camelCase with backwards-compatible reading. | ToDo | [Prompt](prompt/042-storagePathsAndCamelCaseNames.md) | Not required |
+| 042 | [Storage paths and camelCase names](features/042-storagePathsAndCamelCaseNames.md) | Take storage paths from configuration for the new library layout, and rename config keys and other OMV-owned names to camelCase with backwards-compatible reading. | InProgress | [Prompt](prompt/042-storagePathsAndCamelCaseNames.md) | Not required |
 | 043 | [Catalogue stale location removal](features/043-catalogueStaleLocationRemoval.md) | Remove stale catalogue locations on the following scan, retire dropped storage roots, and hide stale locations from `media locate` unless `--all` is given. | Completed | [Prompt](prompt/043-catalogueStaleLocationRemoval.md) | [ADR-008](../adr/008-sqliteMediaCatalogue.md) |
 | 044 | [Replace an existing movie file](features/044-replaceExistingMovieFile.md) | Match existing movie folders by title identity, and let `media organise --replace` swap in a new feature file with the old one quarantined and journalled. | ToDo | [Prompt](prompt/044-replaceExistingMovieFile.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md), TV and interactive-prompt decisions pending |
 | 045 | [Cross-platform application support](features/045-crossPlatformSupport.md) | Run OMV on Linux, macOS and Windows using shared portability primitives, with non-destructive workflows enabled before destructive operations. | ToDo | [Prompt](prompt/045-crossPlatformSupport.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md), [ADR-010](../adr/010-sharedMediaProcessingBoundary.md) |
 | 046 | [Adult video filing](features/046-adultVideoFiling.md) | Rename downloaded adult scenes to `Studio - yymmdd - Performers - Title` and move them into the collection's staging folder with `media organise --adult`. | Completed | [Prompt](prompt/046-adultVideoFiling.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 047 | [Adult title word substitution](features/047-adultTitleWords.md) | Replace or remove words from `adultTitleWords.json` in adult titles when filing, and tidy existing destination names with `media organise --adult --tidy`. | Completed | [Prompt](prompt/047-adultTitleWords.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 048 | [Flat quarantine folder](features/048-flatQuarantine.md) | Quarantine items directly into `.organiseMyVideo-quarantine`, numbering name clashes instead of using dated subfolders. | Completed | Not required | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
+| 049 | [Organise without a terminal](features/049-organiseWithoutTerminal.md) | Stop `media organise` before it starts when there is no terminal for its questions, pointing to `--auto`. | Completed | Not required | Not required |
 
 ## Prompt index
 
