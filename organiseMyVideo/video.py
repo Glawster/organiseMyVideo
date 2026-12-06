@@ -37,6 +37,9 @@ from .videoRescan import VideoRescanMixin
 
 logger = getLogger()
 
+# "Title (Year)" at the start of a movie folder name; anything after is a tag.
+_MOVIE_FOLDER_PATTERN = re.compile(r"^(?P<title>.+?)\s*\((?P<year>\d{4})\)")
+
 _FILESYSTEM_PATH = Path
 UNKNOWN_YEAR = "Unknown"
 _UTF8_BOM = b"\xef\xbb\xbf"
@@ -350,6 +353,41 @@ class VideoMixin(VideoRescanMixin, VideoMoveMixin):
 
         return None
 
+    def findExistingMovieDirs(
+        self, title: str, year: str, movieDirs: List[Path]
+    ) -> List[Path]:
+        """Return every movie folder, in any store, naming the same film.
+
+        Folders match by title identity and year, as REQ-035 compares identity:
+        case, punctuation, spacing and ``The`` placement are ignored, so
+        ``Insidious - The Last Key (2018)`` matches ``Insidious The Last Key``.
+        Hidden folders, such as quarantine, are never movies.
+        """
+        from .movieIdentity import movieTitleIdentity
+
+        wanted = movieTitleIdentity(str(title))
+        wantedYear = str(year).strip()
+        matches: List[Path] = []
+        for movieRoot in movieDirs:
+            try:
+                items = sorted(movieRoot.iterdir())
+            except OSError as error:
+                logger.warning(
+                    "could not inspect movie storage %s: %s", movieRoot, error
+                )
+                continue
+            for item in items:
+                if item.name.startswith(".") or not item.is_dir():
+                    continue
+                folder = _MOVIE_FOLDER_PATTERN.match(item.name)
+                if (
+                    folder
+                    and folder.group("year") == wantedYear
+                    and movieTitleIdentity(folder.group("title")) == wanted
+                ):
+                    matches.append(item)
+        return matches
+
     def findExistingMovieDir(
         self, title: str, year: str, movieDirs: List[Path]
     ) -> Optional[Path]:
@@ -362,21 +400,12 @@ class VideoMixin(VideoRescanMixin, VideoMoveMixin):
             movieDirs: List of movie storage directories to search
 
         Returns:
-            Path to existing directory or None
+            The first matching directory, or None
         """
-        from .showFolders import canonicalMovieFolderName
-
-        searchNames = {
-            f"{title} ({year})".casefold(),
-            canonicalMovieFolderName(f"{title} ({year})").casefold(),
-        }
-
-        for movieRoot in movieDirs:
-            for item in movieRoot.iterdir():
-                if item.is_dir() and item.name.casefold() in searchNames:
-                    logger.value("found existing movie", item)
-                    return item
-
+        matches = self.findExistingMovieDirs(title, year, movieDirs)
+        if matches:
+            logger.value("found existing movie", matches[0])
+            return matches[0]
         return None
 
     def findExistingTvShowDir(

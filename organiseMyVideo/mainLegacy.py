@@ -390,6 +390,15 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
         help="merge provider-identified duplicate TV and movie folders into the most complete existing folder",
     )
     mediaOrganise.add_argument(
+        "--replace",
+        action="store_true",
+        help=(
+            "with --auto, replace a library movie file with a newly staged copy "
+            "of the same film without asking; an interactive run asks before "
+            "each replacement either way"
+        ),
+    )
+    mediaOrganise.add_argument(
         "--adult",
         action="store_true",
         help=(
@@ -721,6 +730,8 @@ def _validateAdultArguments(
         return
     if getattr(args, "merge", False):
         parser.error("--adult cannot be combined with --merge")
+    if getattr(args, "replace", False):
+        parser.error("--adult cannot be combined with --replace")
     # --adult has its own source and destination config values, separate from
     # the movie/TV "source", which is filled in only after this.
     sourceGiven = args.source is not None
@@ -1238,6 +1249,7 @@ Folder errors:   {cleanStats['errors']}
         return 1 if tvStats.errors or movieStats.errors or seasonStats.errors else 0
     else:
         logger.doing("running file organisation mode")
+        organizer.replaceMode = bool(getattr(args, "replace", False))
         organizer.processFiles(interactive=not args.auto)
         # Reuse library repair only in the approved organisation workflow.
         organizer.resetLibraryMetadata()
@@ -1248,6 +1260,9 @@ Folder errors:   {cleanStats['errors']}
             refreshCatalogue=True,
         )
         if seasonStats.errors:
+            return 1
+        replaceStats = getattr(organizer, "replaceStats", None)
+        if isinstance(replaceStats, dict) and replaceStats.get("failed"):
             return 1
     return 0
 

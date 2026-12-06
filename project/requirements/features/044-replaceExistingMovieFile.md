@@ -2,7 +2,7 @@
 
 ## Status
 
-ToDo
+Completed
 
 ## Outcome
 
@@ -45,8 +45,12 @@ Both cases were fixed by hand on 2026-11-17.
 
 ### Replacement
 
-- Add `media organise --replace`. Without it, a collision behaves as it does
-  now.
+- An interactive run asks `Replace existing? [y/N]` before each replacement,
+  defaulting to no. An `--auto` run replaces only with `media organise
+  --replace`; without it, a collision behaves as it did before.
+- Treat an existing feature with the same name and a different video extension,
+  such as `Title (Year).mp4` for a new `Title (Year).mkv`, as the same
+  collision, rather than filing a second copy beside it.
 - Replace only when the existing folder matched by title and year, there is no
   identity conflict, and the collision is classified as a possible duplicate
   feature file. Never replace ancillary media, an unresolved collision or a file
@@ -73,7 +77,7 @@ Both cases were fixed by hand on 2026-11-17.
 - Choosing between copies automatically by size, resolution or codec.
   Replacement happens only when `--replace` is given.
 - Emptying the quarantine.
-- Replacing TV episodes, pending the decision below.
+- Replacing TV episodes.
 - Replacing files during a library scan or `library organise`.
 - Renaming or merging the duplicate folders that already exist.
 
@@ -86,8 +90,8 @@ Both cases were fixed by hand on 2026-11-17.
 2. Given a staged movie whose title and year match two existing folders, when it
    is filed, then nothing is moved and both folders are reported for review.
 3. Given a possible duplicate feature file and no `--replace`, when
-   `media organise --confirm` runs, then neither file changes and the collision
-   is reported as now.
+   `media organise --auto --confirm` runs, or an interactive run is answered no,
+   then neither file changes and the collision is reported as now.
 4. Given a possible duplicate feature file, when `media organise --replace` runs
    without `--confirm`, then the planned replacement is listed with both files'
    paths, sizes, durations and resolutions, and no file changes.
@@ -118,10 +122,14 @@ Both cases were fixed by hand on 2026-11-17.
 - [REQ-036](036-incomingMediaPreparation.md): `media organise` files staged
   media.
 - [REQ-043](043-catalogueStaleLocationRemoval.md): catalogue location state.
-- Pending decision: whether `--replace` also covers TV episodes, for example a
-  better-quality copy of an episode already in the library.
-- Pending decision: whether an interactive run without `--auto` should ask
-  "replace existing? [y/N]" for each collision instead of requiring the flag.
+- Decided 2026-12-06: an interactive run asks `Replace existing? [y/N]` before
+  each replacement, without needing `--replace`; `--replace` lets an `--auto`
+  run replace without asking.
+- Decided 2026-12-06: TV episodes stay out of scope.
+- The old file is quarantined at the root of its own movie store, so the move
+  stays on one filesystem; library scans and the catalogue skip hidden folders.
+- The journal is `~/.local/state/organiseMyVideo/movieReplacements.jsonl`, one
+  JSON record per step (`started`, `completed` or `undone`).
 
 ## Verification
 
@@ -135,10 +143,14 @@ Both cases were fixed by hand on 2026-11-17.
 
 ## Traceability
 
-- Implementation: pending
-- Tests: pending
-- Documentation: pending
-- Pull request: pending
+- Implementation: `organiseMyVideo/movieReplace.py`, `organiseMyVideo/video.py`
+  (`findExistingMovieDirs`), `organiseMyVideo/videoMove.py`,
+  `organiseMyVideo/mainLegacy.py`, `organiseMyVideo/videoRescan.py`,
+  `organiseMyVideo/mediaCatalogue.py`
+- Tests: `tests/test_movieReplace.py`
+- Documentation: `documentation/commandLineInterface.md`,
+  `documentation/filesystemSafety.md`, `README.md`
+- Pull request: none; merged locally from `feature/044-replaceExistingMovieFile`
 - Agent runs: None
 
 ## Change history
@@ -146,3 +158,6 @@ Both cases were fixed by hand on 2026-11-17.
 - 2026-11-17: created — a confirmed `media organise` run could not replace an
   existing `28 Days Later (2002)` file with a 4K copy, and filed a redownloaded
   `Insidious The Last Key (2018)` into a duplicate folder.
+- 2026-12-06: completed — the owner decided interactive runs ask before each
+  replacement and TV stays out of scope. Four downloads in the daily-workflow
+  dry run of 2026-12-05 were waiting on this.

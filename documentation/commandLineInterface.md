@@ -22,6 +22,7 @@ New scripts and documentation should use the object/action hierarchy:
 organiseMyVideo media organise [SOURCE]
 organiseMyVideo media organise [-s SOURCE]
 organiseMyVideo media organise --merge
+organiseMyVideo media organise --auto --replace
 organiseMyVideo media organise --adult [SOURCE] [--destination PATH]
 organiseMyVideo media organise --adult --tidy [--destination PATH]
 organiseMyVideo media clean [SOURCE]
@@ -107,6 +108,39 @@ it could list. That reconcile runs on a dry-run as well as after a confirmed
 merge, including when no duplicate group was found. A confirmed move also
 points the moved catalogue row at the new path and keeps the old path as
 `stale`.
+
+When `media organise` files a movie, it uses an existing folder in any movie
+store that names the same film: case, punctuation, spacing and `The` placement
+are ignored, so `Insidious The Last Key (2018)` files into
+`Insidious - The Last Key (2018)`. When more than one folder matches, the movie
+is not filed and the folders are listed for review.
+
+### Replacing a movie file
+
+When a staged movie collides with the feature file already in its folder,
+including one with a different extension such as an `.mp4` for a new `.mkv`,
+`media organise` can replace it
+([REQ-044](../project/requirements/features/044-replaceExistingMovieFile.md)):
+
+- An interactive run shows both files' paths, sizes, durations and resolutions
+  and asks `Replace existing? [y/N]` before each replacement. The default is no.
+- An `--auto` run replaces only with `--replace`, and then does not ask.
+  Without it, the collision is reported and both files stay as they are.
+- A dry run lists each planned replacement and asks nothing.
+- A replacement is refused when the folder's `movie.xml` names a different
+  film, when the new file cannot be probed, or when it is materially shorter
+  than the existing one (at least 15 minutes and a quarter shorter). Samples and
+  a folder in the way of the file name are never replaced.
+
+The new file is moved into the movie folder under a hidden name, the old file
+is moved into `.organiseMyVideo-quarantine` at the root of its movie store, and
+the new file is then renamed to the canonical name. `movie.xml`, artwork and
+subtitles stay; subtitles named after the old file are reported as possibly
+out of sync. Each step is recorded in
+`~/.local/state/organiseMyVideo/movieReplacements.jsonl` with the staged,
+canonical and quarantined paths and both SHA-256 checksums, so the old file can
+be moved back. If a step fails, the completed steps are undone, the failure is
+reported, and the command exits non-zero. TV episodes are not replaced.
 
 `media locate` reads catalogued TV show folders. `--show NAME` selects a
 case-insensitive exact or partial name. Omitting `--show` lists every

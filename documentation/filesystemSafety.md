@@ -39,6 +39,14 @@ that is already taken gets a number before its extension, so a second
 `notes.nfo` becomes `notes (2).nfo`; a folder's whole name is numbered. When an
 item was quarantined is recorded in the run log, not in the folder layout.
 
+A movie file replaced by `media organise`
+([REQ-044](../project/requirements/features/044-replaceExistingMovieFile.md)) is
+quarantined in `.organiseMyVideo-quarantine` at the root of its own movie store,
+so the move stays on one filesystem. Library scans and the catalogue skip hidden
+folders, so the quarantine is never read as a movie. Each replacement is also
+recorded in `~/.local/state/organiseMyVideo/movieReplacements.jsonl` with the
+quarantined path and SHA-256 checksums.
+
 Quarantined content is eligible for a future explicit purge after 30 days, but
 this release has no purge command and never removes it automatically. Recovery
 is manual: inspect the recorded/logged quarantine destination and move the item

@@ -424,9 +424,24 @@ class VideoMoveMixin:
         year = resolvedMovieInfo["year"]
 
         # Find existing directory or choose storage location
-        existingDir = self.findExistingMovieDir(title, year, movieDirs)
+        existingDirs = self.findExistingMovieDirs(title, year, movieDirs)
+        if len(existingDirs) > 1:
+            # Never guess which copy of a film is the real one.
+            folders = [f"folder: {folder}" for folder in existingDirs]
+            logger.warning(
+                "%s",
+                "\n".join(
+                    ["several movie folders match", f"source: {sourceFile}", *folders]
+                ),
+            )
+            self._recordSummaryInvestigation(
+                "several movie folders match", f"source: {sourceFile}", *folders
+            )
+            return False
+        existingDir = existingDirs[0] if existingDirs else None
 
         if existingDir:
+            logger.value("found existing movie", existingDir)
             destDir = existingDir
         else:
             # Create new directory in storage with most space
@@ -445,9 +460,25 @@ class VideoMoveMixin:
         if self._isResetMovieAncillaryFile(sourceFile.parent, sourceFile):
             self._movieFileCollisionOutcome(sourceFile, destFile, ancillary=True)
             return False
-        if destFile.exists():
-            # Planned name is already safe. Do not overwrite either file.
-            self._movieFileCollisionOutcome(sourceFile, destFile, ancillary=False)
+        existingFeature = self._existingMovieFeature(destFile)
+        if existingFeature is not None:
+            # Planned name is already taken. Never overwrite either file; a
+            # possible duplicate feature may be replaced on request (REQ-044).
+            outcome = self._movieFileCollisionOutcome(
+                sourceFile, existingFeature, ancillary=False
+            )
+            if (
+                outcome == "errors"
+                and existingFeature.is_file()
+                and sourceFile.suffix.lower() in VIDEO_EXTENSIONS
+            ):
+                return self._offerMovieReplacement(
+                    sourceFile,
+                    existingFeature,
+                    destFile,
+                    resolvedMovieInfo,
+                    interactive=interactive,
+                )
             return False
 
         logger.action(
@@ -467,6 +498,27 @@ class VideoMoveMixin:
         except Exception as e:
             logger.error(f"Failed to move movie: {e}")
             return False
+
+    def _existingMovieFeature(self, destFile: Path) -> Optional[Path]:
+        """Return what already holds *destFile*'s name, in any video extension.
+
+        A ``Title (Year).mp4`` already in the folder is the same feature as a
+        new ``Title (Year).mkv``, so it is a collision rather than a second copy.
+        """
+        if destFile.exists():
+            return destFile
+        try:
+            siblings = sorted(destFile.parent.iterdir())
+        except OSError:
+            return None
+        for sibling in siblings:
+            if (
+                sibling.is_file()
+                and sibling.stem == destFile.stem
+                and sibling.suffix.lower() in VIDEO_EXTENSIONS
+            ):
+                return sibling
+        return None
 
     def moveTvShow(
         self,
@@ -764,6 +816,7 @@ TV shows moved: {stats['tv']}
 Music moved:    {stats['music']}
 Skipped:        {stats['skipped']}
 Rugby held:     {stats['rugby']}
+Replaced:       {self._replaceStatsGet()['replaced']}
 Errors:         {stats['errors']}
 """
         drawBox(summary)
