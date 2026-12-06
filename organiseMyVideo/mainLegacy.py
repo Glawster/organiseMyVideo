@@ -402,7 +402,7 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
         "--adult",
         action="store_true",
         help=(
-            "rename adult scenes to 'Studio - yymmdd - Performers - Title' and "
+            "rename adult scenes to 'Studio - yyyymmdd - Performers - Title' and "
             "file them by studio (default source: storage_locations.adultSource "
             "or /mnt/video/toMove)"
         ),
@@ -442,14 +442,6 @@ def buildParser(*, internalCamera: bool = False) -> argparse.ArgumentParser:
             "storage_locations.adultDestination or /mnt/myVideo/decrypted/Pron/toMove); "
             "with --rugby, the rugby store (default: storage_locations.rugbyStore "
             "or /mnt/raid/Rugby)"
-        ),
-    )
-    mediaOrganise.add_argument(
-        "--tidy",
-        action="store_true",
-        help=(
-            "with --adult, rename what is already in the destination, removing "
-            "or substituting the words in DESTINATION/adultTitleWords.json, instead of filing"
         ),
     )
     mediaClean = mediaSub.add_parser(
@@ -766,7 +758,6 @@ def _validateRugbyArguments(
         ("--merge", "merge"),
         ("--replace", "replace"),
         ("--adult", "adult"),
-        ("--tidy", "tidy"),
     ):
         if getattr(args, attribute, False):
             parser.error(f"--rugby cannot be combined with {flag}")
@@ -790,8 +781,6 @@ def _validateAdultArguments(
     if not getattr(args, "adult", False):
         if getattr(args, "destination", None) and not getattr(args, "rugby", False):
             parser.error("--destination is only used with --adult or --rugby")
-        if getattr(args, "tidy", False):
-            parser.error("--tidy is only used with --adult")
         return
     if getattr(args, "merge", False):
         parser.error("--adult cannot be combined with --merge")
@@ -812,11 +801,6 @@ def _validateAdultArguments(
     if not destination.is_dir():
         parser.error(f"destination directory does not exist: {destination}")
     args.destination = str(destination)
-    if args.tidy:
-        if sourceGiven:
-            parser.error("--tidy works on the destination; do not give SOURCE")
-        # Tidy never reads the source, so it must not depend on it existing.
-        args.source = args.destination
 
 
 def _adultConfigList(config: dict, key: str) -> list[str]:
@@ -860,28 +844,8 @@ def _adultTitleWordsLoad(path: Path) -> dict[str, str]:
     }
 
 
-def _runAdultTidy(args: argparse.Namespace, dryRun: bool, words: dict[str, str]) -> int:
-    """Substitute configured words in names already in the destination (REQ-047)."""
-    from .adultTitleWords import adultTidyRun
-
-    logger.value("destination directory", args.destination)
-    if not words:
-        logger.warning("no title words configured; nothing to tidy")
-        return 0
-    logger.doing("tidying adult destination names")
-    stats = adultTidyRun(Path(args.destination), words, dryRun=dryRun)
-    renamedLabel = "To rename:" if dryRun else "Renamed:  "
-    drawBox(f"""ADULT TIDY SUMMARY
-{renamedLabel}      {stats.renamed}
-Conflicts:      {stats.conflicts}
-Would be empty: {stats.emptied}
-Errors:         {stats.errors}
-""")
-    return 1 if stats.errors else 0
-
-
 def _runAdultWorkflow(args: argparse.Namespace, dryRun: bool) -> int:
-    """File adult scenes (REQ-046), or tidy destination names (REQ-047)."""
+    """File adult scenes (REQ-046), substituting configured title words (REQ-047)."""
     from .adultFiling import adultFilingRun
 
     configPath = _getAppConfigPath()
@@ -901,8 +865,6 @@ def _runAdultWorkflow(args: argparse.Namespace, dryRun: bool) -> int:
         logger.error("%s", error)
         return 2
     logger.value("title words file", wordsPath)
-    if args.tidy:
-        return _runAdultTidy(args, dryRun, words)
     logger.value("source directory", args.source)
     logger.value("destination directory", args.destination)
     logger.doing("filing adult scenes")

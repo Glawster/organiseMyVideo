@@ -24,7 +24,6 @@ organiseMyVideo media organise [-s SOURCE]
 organiseMyVideo media organise --merge
 organiseMyVideo media organise --auto --replace
 organiseMyVideo media organise --adult [SOURCE] [--destination PATH]
-organiseMyVideo media organise --adult --tidy [--destination PATH]
 organiseMyVideo media clean [SOURCE]
 organiseMyVideo media clean [-s SOURCE]
 organiseMyVideo library rescan [SOURCE] [--target both|movies|tv]
@@ -263,9 +262,9 @@ organiseMyVideo media organise --rugby --confirm
 ```
 
 Each match is filed as
-`<store>/<competition folder>/<season year>/<YYYY-MM-DD> <Home> v <Away> - <Competition> <Round>.<ext>`,
+`<store>/<competition folder>/<season year>/<yymmdd> <Home> v <Away>-<Competition> <Round>.<ext>`,
 for example
-`Gloucester Hartpury/2025/2025-11-01 Exeter Chiefs v Gloucester-Hartpury - PWR R2.mp4`.
+`Gloucester Hartpury/2025/251101 Exeter Chiefs v Gloucester-Hartpury-PWR R2.mp4`.
 Club competitions use the season's start year, so a March 2025 match is in
 `2024`; internationals use the year played. Lions tours name only the opponent,
 and halves and highlights end with ` Part 1`, ` Part 2` or ` Highlights`.
@@ -302,7 +301,7 @@ if a move fails.
 
 When SOURCE is the store itself, only loose files at its top level are read. A
 SOURCE inside the store, or containing it, is refused. `--rugby` cannot be
-combined with `--merge`, `--replace`, `--adult` or `--tidy`.
+combined with `--merge`, `--replace` or `--adult`.
 
 | Config key | Purpose |
 | --- | --- |
@@ -324,8 +323,9 @@ These two values are separate from the movie and TV `source`, which `--adult`
 never reads. When SOURCE or `--destination` differs from its config value, the
 command offers to save it. Dry-run is the default; `--confirm` moves files.
 
-Each video is filed as `<Studio>/<Studio> - <yymmdd> - <Performers> - <Title>.<ext>`,
-for example `PureTaboo/PureTaboo - 260526 - Sophia Locke - Her Loss His Gain.mp4`.
+Each video is filed as `<Studio>/<Studio>-<yymmdd>-<Performers>-<Title>.<ext>`,
+for example `PureTaboo/PureTaboo-260526-Sophia Locke-Her Loss His Gain.mp4`.
+Any ` - ` inside the title also becomes `-`.
 The title part is left out when the name has none, and several performers are
 joined with `, `. Three name forms are recognised:
 
@@ -361,8 +361,7 @@ replacements in titles
 {"Anal": "Backdoor", "Full Movie": "", "DVDRip": ""}
 ```
 
-Set `adultTitleWordsFile` in `config.json` to keep the file somewhere else.
-`--tidy` never renames the words file itself. A
+Set `adultTitleWordsFile` in `config.json` to keep the file somewhere else. A
 missing file means no words; a file that is not a JSON object or list stops the
 command before anything changes. An empty replacement removes the word, and a
 plain list removes every word in it. A replacement takes the case of the word it replaces, so `ANAL` becomes
@@ -373,16 +372,11 @@ or underscores. When a word is removed, the stray half of a hyphenated word is
 dropped, so removing `Cock` turns `Cock-Hungry` into `Hungry`, and empty brackets and empty ` - `
 parts are removed.
 
-`media organise --adult` substitutes words in the title of each scene it files; studio,
-date and performers are unchanged. `media organise --adult --tidy` renames
-what is already in the destination instead of filing. It cleans every file and
-folder name below the destination except hidden ones. In a
-`Studio - yymmdd - Performers - Title` name only the title is cleaned. Media
-and companion extensions are kept, so `Name.mp4.jpg` stays with `Name.mp4`,
-and a folder is renamed after its contents. A name that already exists, or
-that would be empty, is reported and left as it is. Dry-run is the default;
-`--confirm` renames. `--tidy` refuses SOURCE, and warns and does nothing when
-the word list is empty.
+`media organise --adult` substitutes words in the title of each scene it files;
+studio, date and performers are unchanged. Words are applied only when a scene
+is filed; names already in the destination are not changed. `--tidy`, which
+renamed them, was withdrawn in
+[REQ-052](../project/requirements/features/052-filedNameFormat.md).
 
 ## Compatibility interface
 

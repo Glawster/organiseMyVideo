@@ -1,6 +1,6 @@
 # Requirements
 
-Next available number: 052
+Next available number: 053
 
 Requirements created after adoption of the managed process are recorded here.
 Historical behaviour is not assigned invented retrospective requirements.
@@ -53,11 +53,12 @@ Historical behaviour is not assigned invented retrospective requirements.
 | 044 | [Replace an existing movie file](features/044-replaceExistingMovieFile.md) | Match existing movie folders by title identity, and replace a movie's feature file with a new copy, asking first in interactive runs, with the old one quarantined and journalled. | Completed | [Prompt](prompt/044-replaceExistingMovieFile.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 045 | [Cross-platform application support](features/045-crossPlatformSupport.md) | Run OMV on Linux, macOS and Windows using shared portability primitives, with non-destructive workflows enabled before destructive operations. | ToDo | [Prompt](prompt/045-crossPlatformSupport.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md), [ADR-010](../adr/010-sharedMediaProcessingBoundary.md) |
 | 046 | [Adult video filing](features/046-adultVideoFiling.md) | Rename downloaded adult scenes to `Studio - yymmdd - Performers - Title` and move them into the collection's staging folder with `media organise --adult`. | Completed | [Prompt](prompt/046-adultVideoFiling.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
-| 047 | [Adult title word substitution](features/047-adultTitleWords.md) | Replace or remove words from `adultTitleWords.json` in adult titles when filing, and tidy existing destination names with `media organise --adult --tidy`. | Completed | [Prompt](prompt/047-adultTitleWords.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
+| 047 | [Adult title word substitution](features/047-adultTitleWords.md) | Replace or remove words from `adultTitleWords.json` in adult titles when filing. Its `--tidy` was withdrawn by REQ-052. | Completed | [Prompt](prompt/047-adultTitleWords.md) | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 048 | [Flat quarantine folder](features/048-flatQuarantine.md) | Quarantine items directly into `.organiseMyVideo-quarantine`, numbering name clashes instead of using dated subfolders. | Completed | Not required | [ADR-003](../adr/003-filesystemSafetyBoundary.md) |
 | 049 | [Organise without a terminal](features/049-organiseWithoutTerminal.md) | Stop `media organise` before it starts when there is no terminal for its questions, pointing to `--auto`. | Completed | Not required | Not required |
 | 050 | [Hold rugby matches out of movie and TV filing](features/050-rugbyHold.md) | Leave rugby matches in the staging folder with a warning instead of filing them as movies or TV. | Completed | Not required | Not required |
 | 051 | [Show library scan results after the progress line](features/051-scanResultsAtEnd.md) | Hold library scan warnings until the progress line finishes, then show them together. | Completed | Not required | Not required |
+| 052 | [Filed rugby and adult name format](features/052-filedNameFormat.md) | File rugby matches and adult scenes dated `yymmdd` and joined with `-`, and withdraw `--tidy`. | Completed | Not required | Not required |
 
 ## Prompt index
 

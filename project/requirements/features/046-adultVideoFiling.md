@@ -54,10 +54,10 @@ on 2026-11-21 for performer and title to be separated where possible.
 
 ### Naming convention
 
-- File: `<Studio> - <yymmdd> - <Performers> - <Title>.<ext>`, for example
-  `PureTaboo - 260526 - Sophia Locke - Her Loss His Gain.mp4`.
-- Omit ` - <Title>` when the name has no title, for example
-  `PervMom - 261004 - Lexi Luna.mp4`.
+- File: `<Studio>-<yymmdd>-<Performers>-<Title>.<ext>`, for example
+  `PureTaboo-260526-Sophia Locke-Her Loss His Gain.mp4`.
+- Omit `-<Title>` when the name has no title, for example
+  `PervMom-261004-Lexi Luna.mp4`.
 - Separate several performers with `, `, for example
   `MomSwap - 260226 - Sophia Locke, Whitney OC.mp4`.
 - Folder: one folder per studio, `<destination>/<Studio>/`.
@@ -116,7 +116,7 @@ on 2026-11-21 for performer and title to be separated where possible.
    `.nfo` are gone from the source.
 3. Given `PureTaboo.26.05.26.Sophia.Locke.Her.Loss.His.Gain.XXX.480p.MP4-XXX[XC]`,
    when it is planned, then the name is
-   `PureTaboo - 260526 - Sophia Locke - Her Loss His Gain.mp4`.
+   `PureTaboo-260526-Sophia Locke-Her Loss His Gain.mp4`.
 4. Given `PervTherapy.21.10.29.Kenzie.Reeves.And.Penny.Barber.Stepbrother.On.My.Mind`,
    when it is planned, then the performers are `Kenzie Reeves, Penny Barber` and
    the title is `Stepbrother On My Mind`.
@@ -161,6 +161,8 @@ on 2026-11-21 for performer and title to be separated where possible.
 
 ## Change history
 
+- 2026-12-06: updated by [REQ-052](052-filedNameFormat.md) — names are joined with `-` instead of ` - `, and
+  the 34 scenes already in the destination were renamed once to match.
 - 2026-11-21: completed — confirmed run filed 34 scenes from the real download
   folder with no errors or conflicts.
 - 2026-11-21: separate `adultSource` and `adultDestination` config values,
