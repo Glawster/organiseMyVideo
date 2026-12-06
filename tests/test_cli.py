@@ -122,6 +122,101 @@ def testMediaScanUsesConfiguredSourceWhenOverrideIsOmitted(tmp_path: Path):
     )
 
 
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["media", "organise"],
+        ["torrent", "maintain"],
+        ["library", "rescan"],
+    ],
+)
+def testStagingCommandsUseConfiguredSourceWhenOmitted(
+    tmp_path: Path, command: list[str]
+):
+    """Every staging command defaults to "source" in config, as media clean does."""
+    organizer = MagicMock()
+    staging = tmp_path / "toFile"
+    staging.mkdir()
+    configPath = tmp_path / "config.json"
+    configPath.write_text(json.dumps({"source": str(staging)}), encoding="utf-8")
+
+    with patch.object(applicationMain, "APP_CONFIG_FILE", configPath):
+        with patch(
+            "organiseMyVideo.VideoOrganizer", return_value=organizer
+        ) as constructor:
+            status = applicationMain.main(command)
+
+    assert status == 0
+    assert constructor.call_args.kwargs["sourceDir"] == str(staging)
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        ["media", "organise"],
+        ["torrent", "maintain"],
+        ["library", "rescan"],
+    ],
+)
+@pytest.mark.parametrize("sourceForm", ["positional", "option"])
+def testStagingCommandsPreferExplicitSourceOverConfig(
+    tmp_path: Path, command: list[str], sourceForm: str
+):
+    """A source given on the command line wins over "source" in config."""
+    organizer = MagicMock()
+    configured = tmp_path / "configured"
+    explicit = tmp_path / "explicit"
+    configured.mkdir()
+    explicit.mkdir()
+    configPath = tmp_path / "config.json"
+    configPath.write_text(json.dumps({"source": str(configured)}), encoding="utf-8")
+    sourceArguments = (
+        [str(explicit)] if sourceForm == "positional" else ["-s", str(explicit)]
+    )
+
+    with patch.object(applicationMain, "APP_CONFIG_FILE", configPath):
+        with patch(
+            "organiseMyVideo.VideoOrganizer", return_value=organizer
+        ) as constructor:
+            status = applicationMain.main(command + sourceArguments + ["--quiet"])
+
+    assert status == 0
+    assert constructor.call_args.kwargs["sourceDir"] == str(explicit)
+
+
+def testOrganiseWithoutTerminalFailsBeforeOrganizerConstruction(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys
+):
+    """Filing without a terminal stops at once instead of at its first question."""
+    from organiseMyVideo import mainLegacy
+
+    monkeypatch.setattr(mainLegacy, "_stdinIsTerminal", lambda: False)
+
+    with patch("organiseMyVideo.VideoOrganizer") as constructor:
+        with pytest.raises(SystemExit) as error:
+            applicationMain.main(["media", "organise", str(tmp_path)])
+
+    assert error.value.code == 2
+    assert "add --auto to run unattended" in capsys.readouterr().err
+    constructor.assert_not_called()
+
+
+def testOrganiseAutoRunsWithoutTerminal(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+):
+    """--auto asks nothing, so it needs no terminal."""
+    from organiseMyVideo import mainLegacy
+
+    monkeypatch.setattr(mainLegacy, "_stdinIsTerminal", lambda: False)
+    organizer = MagicMock()
+
+    with patch("organiseMyVideo.VideoOrganizer", return_value=organizer):
+        status = applicationMain.main(["media", "organise", str(tmp_path), "--auto"])
+
+    assert status == 0
+    organizer.processFiles.assert_called_once_with(interactive=False)
+
+
 def testCanonicalMissingSourceFailsBeforeOrganizerConstruction(tmp_path: Path):
     missing = tmp_path / "missing"
 

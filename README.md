@@ -32,7 +32,7 @@ The README is the canonical entry point for repository documentation. The living
 - **Movies** → `<movie location>/Title (Year)/`, in the configured locations such as `/mnt/movies/Movies` and `/mnt/raid/Movies` (`The Title` folders are stored as `Title, The (Year)`; the title stays `The Title`. A different title or release year in metadata is reported and is not applied as a rename. Filesystem-invalid characters are removed before a rename is planned, `Sample.mkv` is not treated as the feature, and an existing canonical folder or file is classified and left in place.)
 - **TV shows** → `<TV location>/Show Name/Season NN/`, in the configured locations such as `/mnt/video/TV` and `/mnt/raid/TV` (`The Name` folders are stored as `Name, The`; the show title stays `The Name`)
 - **Home video** → `/mnt/media/homeVideo/` (GoPro, Drone, tape transfers, and other personal folders), with dated footage in `byDate/`
-- **Staging/source folder** → `/mnt/video/toFile`. Pass it explicitly until [REQ-042](project/requirements/features/042-storagePathsAndCamelCaseNames.md) makes the configured source the default; the built-in default `/mnt/video2/toFile` no longer exists
+- **Staging/source folder** → `/mnt/video/toFile`, set as `source` in `~/.config/organiseMyVideo/config.json`. Commands that take a staging folder use it when none is given; without it they fall back to `/mnt/video2/toFile`, which no longer exists
 - **Torrent download folder** → sibling `Downloads` folder next to the source directory, e.g. `/mnt/video/Downloads`
 
 ---
@@ -179,9 +179,9 @@ python -m organiseMyVideo --torrent --clean --confirm
 
 | Option | Description |
 |--------|-------------|
-| `--source PATH` | Source directory containing files to organize. Pass this explicitly: the built-in default `/mnt/video2/toFile` no longer exists |
+| `--source PATH` | Source directory containing files to organize. Defaults to `source` in config.json |
 | `--confirm` | Execute changes. Without this flag the script runs as a dry-run |
-| `--auto` | Run organisation without prompts and write run summary state under `~/.local/state/organiseMyVideo/` |
+| `--auto` | Run organisation without prompts and write run summary state under `~/.local/state/organiseMyVideo/`. Required when `media organise` runs without a terminal, such as from cron |
 | `--clean` | Clean the source directory, or when combined with `--torrent`, also clean prefixed `.torrent` names |
 | `--refresh` | Rebuild the saved metadata library from storage before processing files |
 | `--rescan` | Scan existing movie and TV libraries, repair movie metadata/artwork, canonicalise movie names, and rename TV episodes whose filename title still looks like release noise |

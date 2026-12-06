@@ -181,3 +181,11 @@ def applicationStateIsolate(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
 def historyProgressStateIsolate(tmp_path, monkeypatch):
     """Keep progress estimates and CLI history reads away from operator state."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "xdg-state"))
+
+
+@pytest.fixture(autouse=True)
+def stdinTerminalAssume(monkeypatch):
+    """Let CLI tests run interactive commands as if typed at a terminal."""
+    from organiseMyVideo import mainLegacy
+
+    monkeypatch.setattr(mainLegacy, "_stdinIsTerminal", lambda: True)
