@@ -29,10 +29,11 @@ The README is the canonical entry point for repository documentation. The living
 - [Home video archive](documentation/homeVideo.md)
 - [Command-line interface](documentation/commandLineInterface.md)
 
-- **Movies** → `<movie location>/Title (Year)/`, in the configured locations such as `/mnt/movies/Movies` and `/mnt/raid/Movies` (`The Title` folders are stored as `Title, The (Year)`; the title stays `The Title`. A different title or release year in metadata is reported and is not applied as a rename. Filesystem-invalid characters are removed before a rename is planned, `Sample.mkv` is not treated as the feature, and an existing canonical folder or file is classified and left in place.)
+- **Movies** → `<movie location>/Title (Year)/`, in the configured locations such as `/mnt/movies/Movies` and `/mnt/raid/Movies` (`The Title` folders are stored as `Title, The (Year)`; the title stays `The Title`. A different title or release year in metadata is reported and is not applied as a rename. Filesystem-invalid characters are removed before a rename is planned, `Sample.mkv` is not treated as the feature, and an existing folder is found by title and year across every movie location, ignoring case, punctuation and `The` placement. An existing feature file is classified and left in place unless you agree to replace it; the old file is quarantined, never deleted.)
 - **TV shows** → `<TV location>/Show Name/Season NN/`, in the configured locations such as `/mnt/video/TV` and `/mnt/raid/TV` (`The Name` folders are stored as `Name, The`; the show title stays `The Name`)
 - **Home video** → `/mnt/media/homeVideo/` (GoPro, Drone, tape transfers, and other personal folders), with dated footage in `byDate/`
 - **Staging/source folder** → `/mnt/video/toFile`, set as `source` in `~/.config/organiseMyVideo/config.json`. Commands that take a staging folder use it when none is given; without it they fall back to `/mnt/video2/toFile`, which no longer exists
+- **Rugby matches** → held in the staging folder with a warning when the name starts `RU.<year>.`, until rugby filing exists; matches saved from YouTube go to `~/Downloads`, which filing does not read
 - **Torrent download folder** → sibling `Downloads` folder next to the source directory, e.g. `/mnt/video/Downloads`
 
 ---
